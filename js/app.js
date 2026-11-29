@@ -299,10 +299,20 @@
             '<span class="toggle-dot"></span>' +
             '<span>LETRAS INTRUSAS</span>' +
           '</button>' +
+          '<button type="button" class="toggle-pill' + (data.settings.soundEnabled ? ' is-on' : '') + '" data-setting="soundEnabled">' +
+            '<span class="toggle-dot"></span>' +
+            '<span>' + (data.settings.soundEnabled ? 'SOM: LIGADO' : 'SOM: MUDO') + '</span>' +
+          '</button>' +
+          '<button type="button" class="toggle-pill' + (data.settings.autoSpeak ? ' is-on' : '') + '" data-setting="autoSpeak">' +
+            '<span class="toggle-dot"></span>' +
+            '<span>FALAR AO ABRIR</span>' +
+          '</button>' +
         '</footer>' +
       '</div>';
 
     document.getElementById('open-album-btn').addEventListener('click', function () {
+      window.AppAudio.stop();
+      window.AppAudio.playEffect('tap');
       state.screen = 'album';
       state.confirmReset = false;
       render();
@@ -311,6 +321,7 @@
     var catButtons = appEl.querySelectorAll('.cat-chip');
     for (var i = 0; i < catButtons.length; i++) {
       catButtons[i].addEventListener('click', function (e) {
+        window.AppAudio.playEffect('tap');
         var catId = e.currentTarget.getAttribute('data-cat');
         window.AppStorage.updateSetting('selectedCategory', catId);
         render();
@@ -320,6 +331,7 @@
     var modeButtons = appEl.querySelectorAll('.mode-card');
     for (var j = 0; j < modeButtons.length; j++) {
       modeButtons[j].addEventListener('click', function (e) {
+        window.AppAudio.playEffect('tap');
         var modeId = e.currentTarget.getAttribute('data-mode');
         startMode(modeId);
       });
@@ -330,16 +342,33 @@
       toggleButtons[k].addEventListener('click', function (e) {
         var key = e.currentTarget.getAttribute('data-setting');
         var current = window.AppStorage.load().settings[key];
-        window.AppStorage.updateSetting(key, !current);
+        var nextVal = !current;
+        window.AppStorage.updateSetting(key, nextVal);
+        if (key === 'soundEnabled' && !nextVal) {
+          window.AppAudio.stop();
+        } else {
+          window.AppAudio.playEffect('tap');
+        }
         render();
       });
     }
   }
 
-  function renderGame() {
+  function speakTileValue(value) {
+    if (!value) return;
+    if (value.length === 1) {
+      window.AppAudio.speakLetter(value);
+    } else {
+      window.AppAudio.speakSyllable(value);
+    }
+  }
+
+  function renderGame(data) {
     var modeInfo = getModeInfo(state.mode);
     var wordObj = state.roundWords[state.currentIndex];
     var catInfo = getCategoryInfo(wordObj.category);
+    var soundOn = data && data.settings ? data.settings.soundEnabled !== false : true;
+    var autoSpeak = data && data.settings ? !!data.settings.autoSpeak : false;
 
     var dotsHtml = state.roundWords.map(function (w, idx) {
       var cls = 'progress-dot';
@@ -373,10 +402,15 @@
             '<span class="mode-pill ' + modeInfo.color + '">' + escapeHtml(modeInfo.title) + '</span>' +
             '<div class="progress-dots" aria-label="Progresso">' + dotsHtml + '</div>' +
           '</div>' +
-          '<button type="button" class="hint-btn" id="hint-btn"' + (state.wordSolved ? ' disabled' : '') + '>' +
-            window.AppIcons.hint +
-            '<span>DICA</span>' +
-          '</button>' +
+          '<div class="topbar-right">' +
+            '<button type="button" class="sound-btn' + (soundOn ? '' : ' is-muted') + '" id="sound-toggle-btn" title="' + (soundOn ? 'Desativar som' : 'Ativar som') + '" aria-label="' + (soundOn ? 'Desativar som' : 'Ativar som') + '">' +
+              (soundOn ? window.AppIcons.speaker : window.AppIcons.speakerMuted) +
+            '</button>' +
+            '<button type="button" class="hint-btn" id="hint-btn"' + (state.wordSolved ? ' disabled' : '') + '>' +
+              window.AppIcons.hint +
+              '<span>DICA</span>' +
+            '</button>' +
+          '</div>' +
         '</header>' +
         '<main class="game-stage" id="game-stage">' +
           bodyHtml +
@@ -384,11 +418,52 @@
       '</div>';
 
     document.getElementById('back-menu-btn').addEventListener('click', function () {
+      window.AppAudio.stop();
+      window.AppAudio.playEffect('tap');
       state.screen = 'menu';
       render();
     });
 
+    document.getElementById('sound-toggle-btn').addEventListener('click', function () {
+      var cur = window.AppStorage.load().settings.soundEnabled !== false;
+      var nextVal = !cur;
+      window.AppStorage.updateSetting('soundEnabled', nextVal);
+      if (!nextVal) {
+        window.AppAudio.stop();
+      } else {
+        window.AppAudio.playEffect('tap');
+      }
+      var btn = document.getElementById('sound-toggle-btn');
+      if (btn) {
+        btn.classList.toggle('is-muted', !nextVal);
+        btn.innerHTML = nextVal ? window.AppIcons.speaker : window.AppIcons.speakerMuted;
+        btn.title = nextVal ? 'Desativar som' : 'Ativar som';
+      }
+      var speakBtn = document.getElementById('speak-word-btn');
+      if (speakBtn) speakBtn.disabled = !nextVal;
+    });
+
     document.getElementById('hint-btn').addEventListener('click', handleHint);
+
+    var speakBtn = document.getElementById('speak-word-btn');
+    if (speakBtn) {
+      speakBtn.disabled = !soundOn;
+      speakBtn.addEventListener('click', function () {
+        window.AppAudio.speakWord(wordObj);
+      });
+    }
+
+    var picBox = document.getElementById('illustration-box');
+    if (picBox) {
+      picBox.addEventListener('click', function () {
+        window.AppAudio.speakWord(wordObj);
+      });
+    }
+
+    window.AppAudio.setSpeakingListener(function (active) {
+      var btn = document.getElementById('speak-word-btn');
+      if (btn) btn.classList.toggle('is-speaking', active);
+    });
 
     if (state.mode === 'read-match') {
       bindReadMatchEvents(wordObj);
@@ -400,15 +475,29 @@
     if (nextBtn) {
       nextBtn.addEventListener('click', goToNextWord);
     }
+
+    if (autoSpeak && !state.wordSolved && state.mode !== 'read-match' && soundOn) {
+      window.setTimeout(function () {
+        if (state.screen === 'game' && !state.wordSolved && state.roundWords[state.currentIndex] === wordObj) {
+          window.AppAudio.speakWord(wordObj);
+        }
+      }, 220);
+    }
   }
 
   function renderPictureCard(wordObj, catInfo) {
     return (
       '<div class="picture-card" id="picture-card">' +
-        '<span class="cat-badge" style="color:' + catInfo.color + '; background:' + catInfo.bg + '">' +
-          escapeHtml(catInfo.label) +
-        '</span>' +
-        '<div class="illustration-box" id="illustration-box">' +
+        '<div class="picture-card-top">' +
+          '<span class="cat-badge" style="color:' + catInfo.color + '; background:' + catInfo.bg + '">' +
+            escapeHtml(catInfo.label) +
+          '</span>' +
+          '<button type="button" class="speak-btn" id="speak-word-btn" title="Ouvir palavra">' +
+            window.AppIcons.speaker +
+            '<span>OUVIR</span>' +
+          '</button>' +
+        '</div>' +
+        '<div class="illustration-box is-clickable" id="illustration-box" title="Toque para ouvir">' +
           window.AppIllustrations[wordObj.id] +
         '</div>' +
       '</div>'
@@ -543,9 +632,15 @@
 
     return (
       '<div class="read-word-banner">' +
-        '<span class="cat-badge" style="color:' + catInfo.color + '; background:' + catInfo.bg + '">' +
-          escapeHtml(catInfo.label) +
-        '</span>' +
+        '<div class="picture-card-top">' +
+          '<span class="cat-badge" style="color:' + catInfo.color + '; background:' + catInfo.bg + '">' +
+            escapeHtml(catInfo.label) +
+          '</span>' +
+          '<button type="button" class="speak-btn" id="speak-word-btn" title="Ouvir palavra">' +
+            window.AppIcons.speaker +
+            '<span>OUVIR PALAVRA</span>' +
+          '</button>' +
+        '</div>' +
         '<div class="read-word-text" id="read-word-text">' + wordHtml + '</div>' +
       '</div>' +
       renderCelebrationBanner() +
@@ -575,8 +670,17 @@
         }
         slotEl.innerHTML = '<span class="case-sensitive">' + escapeHtml(value) + '</span>';
 
-        checkWordCompletion(wordObj);
+        var remaining = document.querySelectorAll('#slots-row .word-slot:not(.slot-filled)');
+        if (remaining.length > 0) {
+          var filledCount = document.querySelectorAll('#slots-row .word-slot.slot-filled').length;
+          window.AppAudio.playEffect('snap', filledCount - 1);
+          speakTileValue(value);
+        } else {
+          onWordSolved(wordObj, document.getElementById('picture-card'));
+        }
       } else {
+        window.AppAudio.playEffect('mismatch');
+        speakTileValue(value);
         triggerShake(tileEl);
         slotEl.classList.remove('slot-mismatch');
         void slotEl.offsetWidth;
@@ -595,16 +699,13 @@
       container: stage,
       tileSelector: '.tray-tile',
       slotSelector: '.word-slot:not(.slot-filled)',
+      onDragStart: function (tileEl) {
+        if (state.wordSolved) return;
+        speakTileValue(tileEl.getAttribute('data-value'));
+      },
       onAttemptPlace: placeTileInSlot,
       onTapTile: tapTile
     });
-  }
-
-  function checkWordCompletion(wordObj) {
-    var remaining = document.querySelectorAll('#slots-row .word-slot:not(.slot-filled)');
-    if (remaining.length > 0) return;
-
-    onWordSolved(wordObj, document.getElementById('picture-card'));
   }
 
   function bindReadMatchEvents(wordObj) {
@@ -621,6 +722,7 @@
           card.classList.add('is-correct');
           onWordSolved(wordObj, card);
         } else {
+          window.AppAudio.playEffect('mismatch');
           state.roundPuzzle.eliminatedIds[id] = true;
           card.classList.add('is-eliminated');
           triggerShake(card);
@@ -679,11 +781,19 @@
     }
 
     window.AppConfetti.burst(burstOriginEl);
+    window.AppAudio.stop();
+    window.AppAudio.playEffect('celebrate');
+    window.setTimeout(function () {
+      if (state.screen === 'game' && state.wordSolved && state.roundWords[state.currentIndex] === wordObj) {
+        window.AppAudio.speakWordCelebration(wordObj);
+      }
+    }, 380);
   }
 
   function handleHint() {
     if (state.wordSolved) return;
     state.hintLevel += 1;
+    window.AppAudio.playEffect('hint');
 
     if (state.mode === 'read-match') {
       var wordObj = state.roundWords[state.currentIndex];
@@ -706,6 +816,7 @@
       } else if (rightCard) {
         rightCard.classList.add('hint-pulse');
       }
+      window.AppAudio.speakWord(wordObj);
       return;
     }
 
@@ -731,9 +842,13 @@
         break;
       }
     }
+
+    speakTileValue(expected);
   }
 
   function goToNextWord() {
+    window.AppAudio.stop();
+    window.AppAudio.playEffect('tap');
     if (state.currentIndex + 1 < state.roundWords.length) {
       state.currentIndex += 1;
       prepareCurrentWord();
@@ -741,6 +856,7 @@
     } else {
       state.screen = 'round-complete';
       render();
+      window.AppAudio.playEffect('roundComplete');
       window.setTimeout(function () {
         var trophy = document.querySelector('.trophy-box');
         window.AppConfetti.burst(trophy);
@@ -775,13 +891,18 @@
       '</div>';
 
     document.getElementById('play-again-btn').addEventListener('click', function () {
+      window.AppAudio.playEffect('tap');
       startMode(state.mode);
     });
     document.getElementById('complete-menu-btn').addEventListener('click', function () {
+      window.AppAudio.stop();
+      window.AppAudio.playEffect('tap');
       state.screen = 'menu';
       render();
     });
     document.getElementById('complete-album-btn').addEventListener('click', function () {
+      window.AppAudio.stop();
+      window.AppAudio.playEffect('tap');
       state.screen = 'album';
       render();
     });
@@ -818,12 +939,23 @@
         }
       }
 
+      if (unlocked) {
+        return (
+          '<button type="button" class="sticker-card is-unlocked" data-sticker-id="' + w.id + '" title="Clique para ouvir">' +
+            '<span class="sticker-audio-badge" aria-hidden="true">' + window.AppIcons.speaker + '</span>' +
+            '<div class="sticker-art">' + window.AppIllustrations[w.id] + '</div>' +
+            '<div class="sticker-word case-sensitive">' + escapeHtml(w.word) + '</div>' +
+            '<div class="sticker-syllables case-sensitive">' + escapeHtml(syllablesLabel) + '</div>' +
+            '<div class="sticker-stars">' + starsHtml + '</div>' +
+          '</button>'
+        );
+      }
+
       return (
-        '<div class="sticker-card' + (unlocked ? ' is-unlocked' : ' is-locked') + '">' +
+        '<div class="sticker-card is-locked">' +
           '<div class="sticker-art">' + window.AppIllustrations[w.id] + '</div>' +
-          '<div class="sticker-word case-sensitive">' + (unlocked ? escapeHtml(w.word) : '???') + '</div>' +
-          '<div class="sticker-syllables case-sensitive">' + (unlocked ? escapeHtml(syllablesLabel) : 'BLOQUEADA') + '</div>' +
-          (unlocked ? '<div class="sticker-stars">' + starsHtml + '</div>' : '') +
+          '<div class="sticker-word case-sensitive">???</div>' +
+          '<div class="sticker-syllables case-sensitive">BLOQUEADA</div>' +
         '</div>'
       );
     }).join('');
@@ -868,6 +1000,8 @@
       '</div>';
 
     document.getElementById('album-back-btn').addEventListener('click', function () {
+      window.AppAudio.stop();
+      window.AppAudio.playEffect('tap');
       state.screen = 'menu';
       state.confirmReset = false;
       render();
@@ -876,16 +1010,39 @@
     var filterBtns = appEl.querySelectorAll('[data-album-cat]');
     for (var i = 0; i < filterBtns.length; i++) {
       filterBtns[i].addEventListener('click', function (e) {
+        window.AppAudio.playEffect('tap');
         state.albumCategory = e.currentTarget.getAttribute('data-album-cat');
         render();
       });
     }
 
+    var stickerBtns = appEl.querySelectorAll('.sticker-card.is-unlocked');
+    for (var j = 0; j < stickerBtns.length; j++) {
+      stickerBtns[j].addEventListener('click', function (e) {
+        var card = e.currentTarget;
+        var wid = card.getAttribute('data-sticker-id');
+        var found = null;
+        for (var m = 0; m < window.AppWords.length; m++) {
+          if (window.AppWords[m].id === wid) {
+            found = window.AppWords[m];
+            break;
+          }
+        }
+        if (!found) return;
+        card.classList.remove('celebrate-bounce');
+        void card.offsetWidth;
+        card.classList.add('celebrate-bounce');
+        window.AppAudio.speakWordCelebration(found);
+      });
+    }
+
     document.getElementById('reset-album-btn').addEventListener('click', function () {
       if (!state.confirmReset) {
+        window.AppAudio.playEffect('tap');
         state.confirmReset = true;
         render();
       } else {
+        window.AppAudio.stop();
         window.AppStorage.resetProgress();
         state.confirmReset = false;
         render();
@@ -894,6 +1051,13 @@
   }
 
   document.addEventListener('DOMContentLoaded', function () {
+    var unlockOnce = function () {
+      window.AppAudio.unlock();
+      document.removeEventListener('pointerdown', unlockOnce);
+      document.removeEventListener('click', unlockOnce);
+    };
+    document.addEventListener('pointerdown', unlockOnce);
+    document.addEventListener('click', unlockOnce);
     render();
   });
 })();

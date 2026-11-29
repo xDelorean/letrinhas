@@ -383,8 +383,74 @@ body.is-lowercase .case-sensitive {
 }
 
 .nav-back-btn:hover:not(:disabled),
-.hint-btn:hover:not(:disabled) {
+.hint-btn:hover:not(:disabled),
+.sound-btn:hover:not(:disabled),
+.speak-btn:hover:not(:disabled) {
   transform: translateY(-2px);
+}
+
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sound-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: #E0F2FE;
+  border: 2px solid #38BDF8;
+  border-bottom-width: 4px;
+  color: #0369A1;
+  transition: transform 0.12s ease, opacity 0.15s ease;
+}
+
+.sound-btn.is-muted {
+  background: #F1F5F9;
+  border-color: #CBD5E1;
+  color: #64748B;
+}
+
+.picture-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.speak-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: #E0F2FE;
+  border: 2px solid #38BDF8;
+  border-bottom-width: 4px;
+  color: #0369A1;
+  font-size: 13px;
+  font-weight: 900;
+  transition: transform 0.12s ease, box-shadow 0.15s ease;
+}
+
+.speak-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.speak-btn.is-speaking {
+  background: #BAE6FD;
+  box-shadow: 0 0 0 5px rgba(56, 189, 248, 0.35);
+  transform: scale(1.05);
+}
+
+.illustration-box.is-clickable {
+  cursor: pointer;
 }
 
 .topbar-center {
@@ -894,6 +960,7 @@ body.show-vowel-colors .char-consonant {
 }
 
 .sticker-card {
+  position: relative;
   background: var(--bg-card);
   border-radius: var(--radius-lg);
   border: 2.5px solid var(--border-soft);
@@ -909,6 +976,35 @@ body.show-vowel-colors .char-consonant {
 .sticker-card.is-unlocked {
   border-color: #FDE047;
   background: linear-gradient(180deg, #FFFFFF 0%, #FFFBEB 100%);
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+
+.sticker-card.is-unlocked:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 14px 28px rgba(202, 138, 4, 0.16);
+}
+
+.sticker-card.is-unlocked:active {
+  transform: scale(0.98);
+}
+
+.sticker-audio-badge {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #E0F2FE;
+  color: #0369A1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sticker-audio-badge svg {
+  width: 16px;
+  height: 16px;
 }
 
 .sticker-art {

@@ -11,6 +11,7 @@
       var slotSelector = opts.slotSelector || '.word-slot:not(.slot-filled)';
       var onAttemptPlace = opts.onAttemptPlace;
       var onTapTile = opts.onTapTile;
+      var onDragStart = opts.onDragStart;
 
       var activeState = null;
 
@@ -115,6 +116,9 @@
           activeState.dragging = true;
           activeState.tile.classList.add('is-dragging');
           activeState.ghost = createGhost(activeState.tile, e.clientX, e.clientY);
+          if (typeof onDragStart === 'function') {
+            onDragStart(activeState.tile);
+          }
         }
 
         if (activeState.ghost) {

@@ -9,6 +9,8 @@
       vowelColors: true,
       lowercase: false,
       extraLetters: false,
+      soundEnabled: true,
+      autoSpeak: false,
       selectedCategory: 'todos'
     }
   };
@@ -22,6 +24,8 @@
         vowelColors: true,
         lowercase: false,
         extraLetters: false,
+        soundEnabled: true,
+        autoSpeak: false,
         selectedCategory: 'todos'
       }
     };
@@ -49,6 +53,8 @@
       if (typeof raw.settings.vowelColors === 'boolean') base.settings.vowelColors = raw.settings.vowelColors;
       if (typeof raw.settings.lowercase === 'boolean') base.settings.lowercase = raw.settings.lowercase;
       if (typeof raw.settings.extraLetters === 'boolean') base.settings.extraLetters = raw.settings.extraLetters;
+      if (typeof raw.settings.soundEnabled === 'boolean') base.settings.soundEnabled = raw.settings.soundEnabled;
+      if (typeof raw.settings.autoSpeak === 'boolean') base.settings.autoSpeak = raw.settings.autoSpeak;
       if (typeof raw.settings.selectedCategory === 'string') base.settings.selectedCategory = raw.settings.selectedCategory;
     }
 
