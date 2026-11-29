@@ -683,6 +683,275 @@
       '<circle cx="124" cy="106" r="5.5" fill="#FCA5A5" opacity="0.75"/>' +
       '<path d="M90 110 Q100 120 110 110" fill="none" stroke="#78350F" stroke-width="3.5" stroke-linecap="round"/>',
       null
+    ),
+
+    zebra: svg(
+      // Ears
+      '<ellipse cx="64" cy="56" rx="12" ry="18" transform="rotate(-18 64 56)" fill="#FFFFFF" stroke="#1E293B" stroke-width="4"/>' +
+      '<ellipse cx="136" cy="56" rx="12" ry="18" transform="rotate(18 136 56)" fill="#FFFFFF" stroke="#1E293B" stroke-width="4"/>' +
+      // Mane
+      '<rect x="92" y="34" width="16" height="26" rx="6" fill="#1E293B"/>' +
+      // Head
+      '<ellipse cx="100" cy="96" rx="42" ry="48" fill="#FFFFFF" stroke="#1E293B" stroke-width="4"/>' +
+      // Zebra stripes
+      '<path d="M62 82 L82 88 M60 98 L80 102 M138 82 L118 88 M140 98 L120 102 M100 48 L100 68" stroke="#1E293B" stroke-width="7" stroke-linecap="round"/>' +
+      // Muzzle
+      '<ellipse cx="100" cy="126" rx="28" ry="18" fill="#E2E8F0" stroke="#1E293B" stroke-width="3.5"/>' +
+      '<circle cx="90" cy="122" r="3.5" fill="#1E293B"/>' +
+      '<circle cx="110" cy="122" r="3.5" fill="#1E293B"/>' +
+      '<path d="M90 132 Q100 139 110 132" fill="none" stroke="#1E293B" stroke-width="3" stroke-linecap="round"/>' +
+      // Eyes
+      '<circle cx="80" cy="92" r="6" fill="#1E293B"/>' +
+      '<circle cx="120" cy="92" r="6" fill="#1E293B"/>' +
+      '<circle cx="82" cy="90" r="2" fill="#FFFFFF"/>' +
+      '<circle cx="122" cy="90" r="2" fill="#FFFFFF"/>',
+      '#DCFCE7'
+    ),
+
+    coruja: svg(
+      // Branch
+      '<path d="M36 164 L164 164" stroke="#78350F" stroke-width="9" stroke-linecap="round"/>' +
+      // Ear tufts
+      '<polygon points="56,64 48,38 76,52" fill="#92400E" stroke="#451A03" stroke-width="3.5" stroke-linejoin="round"/>' +
+      '<polygon points="144,64 152,38 124,52" fill="#92400E" stroke="#451A03" stroke-width="3.5" stroke-linejoin="round"/>' +
+      // Body
+      '<ellipse cx="100" cy="112" rx="48" ry="50" fill="#B45309" stroke="#451A03" stroke-width="4"/>' +
+      // Belly
+      '<ellipse cx="100" cy="128" rx="30" ry="28" fill="#FEF3C7"/>' +
+      '<path d="M88 122 Q94 128 100 122 Q106 128 112 122 M86 136 Q93 142 100 136 Q107 142 114 136" fill="none" stroke="#B45309" stroke-width="3" stroke-linecap="round"/>' +
+      // Big owl eyes
+      '<circle cx="78" cy="84" r="20" fill="#FFFFFF" stroke="#451A03" stroke-width="3.5"/>' +
+      '<circle cx="122" cy="84" r="20" fill="#FFFFFF" stroke="#451A03" stroke-width="3.5"/>' +
+      '<circle cx="80" cy="84" r="9" fill="#1E293B"/>' +
+      '<circle cx="120" cy="84" r="9" fill="#1E293B"/>' +
+      '<circle cx="83" cy="81" r="3" fill="#FFFFFF"/>' +
+      '<circle cx="123" cy="81" r="3" fill="#FFFFFF"/>' +
+      // Beak
+      '<polygon points="93,96 107,96 100,110" fill="#FACC15" stroke="#CA8A04" stroke-width="3" stroke-linejoin="round"/>' +
+      // Feet
+      '<path d="M82 158 L82 166 M118 158 L118 166" stroke="#F59E0B" stroke-width="6" stroke-linecap="round"/>',
+      '#EDE9FE'
+    ),
+
+    macaco: svg(
+      // Curly tail
+      '<path d="M138 148 Q174 140 166 108 Q160 92 148 102" fill="none" stroke="#92400E" stroke-width="10" stroke-linecap="round"/>' +
+      // Ears
+      '<circle cx="48" cy="84" r="18" fill="#B45309" stroke="#451A03" stroke-width="4"/>' +
+      '<circle cx="152" cy="84" r="18" fill="#B45309" stroke="#451A03" stroke-width="4"/>' +
+      '<circle cx="48" cy="84" r="10" fill="#FDE68A"/>' +
+      '<circle cx="152" cy="84" r="10" fill="#FDE68A"/>' +
+      // Body
+      '<ellipse cx="100" cy="144" rx="38" ry="30" fill="#92400E" stroke="#451A03" stroke-width="4"/>' +
+      '<ellipse cx="100" cy="146" rx="22" ry="18" fill="#FDE68A"/>' +
+      // Head
+      '<circle cx="100" cy="84" r="42" fill="#B45309" stroke="#451A03" stroke-width="4"/>' +
+      // Tan face mask
+      '<circle cx="84" cy="78" r="18" fill="#FEF3C7"/>' +
+      '<circle cx="116" cy="78" r="18" fill="#FEF3C7"/>' +
+      '<ellipse cx="100" cy="100" rx="32" ry="22" fill="#FEF3C7"/>' +
+      // Eyes & nostrils
+      '<circle cx="84" cy="78" r="6" fill="#1F2937"/>' +
+      '<circle cx="116" cy="78" r="6" fill="#1F2937"/>' +
+      '<circle cx="86" cy="76" r="2" fill="#FFFFFF"/>' +
+      '<circle cx="118" cy="76" r="2" fill="#FFFFFF"/>' +
+      '<circle cx="94" cy="96" r="3" fill="#78350F"/>' +
+      '<circle cx="106" cy="96" r="3" fill="#78350F"/>' +
+      '<path d="M84 106 Q100 118 116 106" fill="none" stroke="#78350F" stroke-width="3.5" stroke-linecap="round"/>',
+      '#FEF9C3'
+    ),
+
+    peixe: svg(
+      // Bubbles
+      '<circle cx="38" cy="70" r="6" fill="#FFFFFF" stroke="#38BDF8" stroke-width="2.5"/>' +
+      '<circle cx="46" cy="50" r="4.5" fill="#FFFFFF" stroke="#38BDF8" stroke-width="2"/>' +
+      // Tail fin
+      '<polygon points="134,100 172,68 172,132" fill="#FB923C" stroke="#C2410C" stroke-width="4" stroke-linejoin="round"/>' +
+      // Top & bottom fins
+      '<path d="M86 64 Q102 42 122 66 Z" fill="#FACC15" stroke="#C2410C" stroke-width="3.5"/>' +
+      '<path d="M90 136 Q104 156 120 136 Z" fill="#FACC15" stroke="#C2410C" stroke-width="3.5"/>' +
+      // Body
+      '<ellipse cx="94" cy="100" rx="50" ry="38" fill="#FB923C" stroke="#C2410C" stroke-width="4"/>' +
+      // Stripes
+      '<path d="M92 66 Q102 100 92 134 M114 70 Q122 100 114 130" fill="none" stroke="#FDE047" stroke-width="7" stroke-linecap="round"/>' +
+      // Eye & smile
+      '<circle cx="68" cy="92" r="8" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.5"/>' +
+      '<circle cx="66" cy="92" r="4" fill="#1E293B"/>' +
+      '<path d="M48 106 Q58 114 66 108" fill="none" stroke="#7C2D12" stroke-width="3.5" stroke-linecap="round"/>',
+      '#BAE6FD'
+    ),
+
+    pizza: svg(
+      // Crust arc
+      '<path d="M40 60 Q100 32 160 60 L150 76 Q100 54 50 76 Z" fill="#D97706" stroke="#92400E" stroke-width="4" stroke-linejoin="round"/>' +
+      // Cheese triangle
+      '<polygon points="50,74 150,74 100,168" fill="#FDE047" stroke="#CA8A04" stroke-width="4" stroke-linejoin="round"/>' +
+      // Pepperoni slices
+      '<circle cx="88" cy="96" r="11" fill="#EF4444" stroke="#991B1B" stroke-width="2.5"/>' +
+      '<circle cx="116" cy="102" r="10" fill="#EF4444" stroke="#991B1B" stroke-width="2.5"/>' +
+      '<circle cx="100" cy="132" r="10" fill="#EF4444" stroke="#991B1B" stroke-width="2.5"/>' +
+      // Basil leaves
+      '<ellipse cx="76" cy="112" rx="6" ry="3.5" transform="rotate(-25 76 112)" fill="#22C55E"/>' +
+      '<ellipse cx="114" cy="84" rx="6" ry="3.5" transform="rotate(20 114 84)" fill="#22C55E"/>',
+      '#FFEDD5'
+    ),
+
+    queijo: svg(
+      // Top wedge face
+      '<polygon points="36,96 122,52 164,86 60,126" fill="#FEF08A" stroke="#CA8A04" stroke-width="4" stroke-linejoin="round"/>' +
+      // Front side face
+      '<polygon points="36,96 60,126 164,86 164,136 60,164 36,136" fill="#FACC15" stroke="#CA8A04" stroke-width="4" stroke-linejoin="round"/>' +
+      // Cheese holes
+      '<circle cx="82" cy="134" r="10" fill="#EAB308" stroke="#CA8A04" stroke-width="2.5"/>' +
+      '<circle cx="122" cy="122" r="12" fill="#EAB308" stroke="#CA8A04" stroke-width="2.5"/>' +
+      '<circle cx="146" cy="110" r="7" fill="#EAB308" stroke="#CA8A04" stroke-width="2"/>' +
+      '<ellipse cx="104" cy="84" rx="10" ry="6" fill="#FDE047" stroke="#CA8A04" stroke-width="2"/>',
+      '#FEF9C3'
+    ),
+
+    morango: svg(
+      // Green leaves on top
+      '<path d="M100 54 Q76 34 62 54 Q82 64 100 58 Q118 64 138 54 Q124 34 100 54 Z" fill="#22C55E" stroke="#15803D" stroke-width="3.5" stroke-linejoin="round"/>' +
+      '<path d="M100 32 L100 52" stroke="#15803D" stroke-width="6" stroke-linecap="round"/>' +
+      // Strawberry body
+      '<path d="M54 74 Q54 56 100 56 Q146 56 146 74 Q146 134 100 164 Q54 134 54 74 Z" fill="#EF4444" stroke="#B91C1C" stroke-width="4"/>' +
+      // Seeds
+      '<circle cx="76" cy="86" r="3" fill="#FEF08A"/>' +
+      '<circle cx="100" cy="82" r="3" fill="#FEF08A"/>' +
+      '<circle cx="124" cy="86" r="3" fill="#FEF08A"/>' +
+      '<circle cx="86" cy="110" r="3" fill="#FEF08A"/>' +
+      '<circle cx="114" cy="110" r="3" fill="#FEF08A"/>' +
+      '<circle cx="100" cy="134" r="3" fill="#FEF08A"/>' +
+      // Cute smile
+      '<circle cx="86" cy="96" r="4.5" fill="#450A0A"/>' +
+      '<circle cx="114" cy="96" r="4.5" fill="#450A0A"/>' +
+      '<path d="M92 106 Q100 113 108 106" fill="none" stroke="#450A0A" stroke-width="3" stroke-linecap="round"/>',
+      '#FFE4E6'
+    ),
+
+    cenoura: svg(
+      // Leafy green tops
+      '<path d="M126 62 Q144 26 160 40 Q148 58 132 66" fill="#22C55E" stroke="#15803D" stroke-width="3.5" stroke-linejoin="round"/>' +
+      '<path d="M122 58 Q122 24 140 30 Q138 50 128 64" fill="#4ADE80" stroke="#15803D" stroke-width="3.5" stroke-linejoin="round"/>' +
+      '<path d="M132 68 Q166 56 168 74 Q150 82 130 74" fill="#4ADE80" stroke="#15803D" stroke-width="3.5" stroke-linejoin="round"/>' +
+      // Orange carrot body (diagonal)
+      '<path d="M114 54 Q142 64 134 92 L58 164 Q44 170 40 154 Z" fill="#FB923C" stroke="#C2410C" stroke-width="4" stroke-linejoin="round"/>' +
+      // Carrot lines
+      '<path d="M94 84 L106 96 M76 108 L86 118 M60 132 L68 140" stroke="#C2410C" stroke-width="3.5" stroke-linecap="round"/>',
+      '#ECFCCB'
+    ),
+
+    carro: svg(
+      // Road line
+      '<path d="M28 152 L172 152" stroke="#94A3B8" stroke-width="8" stroke-linecap="round"/>' +
+      // Cabin
+      '<path d="M60 94 L76 62 L128 62 L144 94 Z" fill="#EF4444" stroke="#991B1B" stroke-width="4" stroke-linejoin="round"/>' +
+      // Windows
+      '<polygon points="72,90 82,70 100,70 100,90" fill="#BAE6FD" stroke="#0369A1" stroke-width="3"/>' +
+      '<polygon points="106,90 106,70 124,70 134,90" fill="#BAE6FD" stroke="#0369A1" stroke-width="3"/>' +
+      // Car body
+      '<rect x="34" y="92" width="132" height="42" rx="16" fill="#EF4444" stroke="#991B1B" stroke-width="4"/>' +
+      // Headlight
+      '<circle cx="156" cy="112" r="7" fill="#FEF08A" stroke="#CA8A04" stroke-width="2.5"/>' +
+      // Wheels
+      '<circle cx="66" cy="136" r="18" fill="#334155" stroke="#0F172A" stroke-width="4"/>' +
+      '<circle cx="66" cy="136" r="8" fill="#E2E8F0"/>' +
+      '<circle cx="134" cy="136" r="18" fill="#334155" stroke="#0F172A" stroke-width="4"/>' +
+      '<circle cx="134" cy="136" r="8" fill="#E2E8F0"/>',
+      '#E0F2FE'
+    ),
+
+    barco: svg(
+      // Water
+      '<path d="M26 148 Q50 138 74 148 Q98 158 122 148 Q146 138 174 148" fill="none" stroke="#0284C7" stroke-width="6" stroke-linecap="round"/>' +
+      // Mast
+      '<line x1="98" y1="38" x2="98" y2="118" stroke="#78350F" stroke-width="6" stroke-linecap="round"/>' +
+      // Sails
+      '<polygon points="94,44 94,110 52,110" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="3.5" stroke-linejoin="round"/>' +
+      '<polygon points="102,52 102,110 144,110" fill="#FACC15" stroke="#CA8A04" stroke-width="3.5" stroke-linejoin="round"/>' +
+      // Hull
+      '<polygon points="42,118 158,118 140,148 60,148" fill="#EF4444" stroke="#991B1B" stroke-width="4" stroke-linejoin="round"/>',
+      '#BAE6FD'
+    ),
+
+    livro: svg(
+      // Book back cover
+      '<rect x="34" y="54" width="132" height="98" rx="10" fill="#3B82F6" stroke="#1D4ED8" stroke-width="4"/>' +
+      // Left & right open pages
+      '<path d="M44 50 Q72 44 100 58 L100 146 Q72 134 44 142 Z" fill="#FFFFFF" stroke="#64748B" stroke-width="3.5" stroke-linejoin="round"/>' +
+      '<path d="M156 50 Q128 44 100 58 L100 146 Q128 134 156 142 Z" fill="#F8FAFC" stroke="#64748B" stroke-width="3.5" stroke-linejoin="round"/>' +
+      // Text lines & star
+      '<path d="M56 76 L86 76 M56 92 L86 92 M56 108 L80 108" stroke="#94A3B8" stroke-width="4" stroke-linecap="round"/>' +
+      '<polygon points="128,76 132,85 142,86 134,92 136,102 128,97 120,102 122,92 114,86 124,85" fill="#FACC15" stroke="#CA8A04" stroke-width="2"/>' +
+      '<path d="M114 116 L144 116" stroke="#94A3B8" stroke-width="4" stroke-linecap="round"/>',
+      '#DBEAFE'
+    ),
+
+    coroa: svg(
+      // Crown body
+      '<polygon points="36,144 36,68 68,100 100,48 132,100 164,68 164,144" fill="#FACC15" stroke="#B45309" stroke-width="4.5" stroke-linejoin="round"/>' +
+      // Base band
+      '<rect x="36" y="132" width="128" height="20" rx="6" fill="#F59E0B" stroke="#B45309" stroke-width="4"/>' +
+      // Top pearls
+      '<circle cx="36" cy="64" r="8" fill="#FEF08A" stroke="#B45309" stroke-width="3"/>' +
+      '<circle cx="100" cy="44" r="9" fill="#FEF08A" stroke="#B45309" stroke-width="3"/>' +
+      '<circle cx="164" cy="64" r="8" fill="#FEF08A" stroke="#B45309" stroke-width="3"/>' +
+      // Jewels
+      '<circle cx="68" cy="142" r="5" fill="#38BDF8"/>' +
+      '<circle cx="100" cy="142" r="6" fill="#EF4444"/>' +
+      '<circle cx="132" cy="142" r="5" fill="#22C55E"/>',
+      '#F3E8FF'
+    ),
+
+    folha: svg(
+      // Leaf shape
+      '<path d="M48 148 Q46 60 152 44 Q144 150 48 148 Z" fill="#4ADE80" stroke="#15803D" stroke-width="4.5" stroke-linejoin="round"/>' +
+      // Stem & veins
+      '<path d="M34 162 Q88 112 138 60" fill="none" stroke="#15803D" stroke-width="5" stroke-linecap="round"/>' +
+      '<path d="M74 122 L70 96 M98 98 L94 74 M82 114 L112 116 M106 90 L128 92" stroke="#15803D" stroke-width="3.5" stroke-linecap="round"/>',
+      '#ECFCCB'
+    ),
+
+    onda: svg(
+      // Big curled wave
+      '<path d="M26 138 Q48 64 112 62 Q144 62 144 88 Q144 106 122 104 Q110 102 114 90 Q100 84 86 102 Q76 116 96 136 L174 136 L174 162 L26 162 Z" fill="#38BDF8" stroke="#0369A1" stroke-width="4" stroke-linejoin="round"/>' +
+      // White foam curl
+      '<path d="M112 62 Q144 62 144 88 Q134 94 126 86 Q128 74 112 72" fill="#FFFFFF" stroke="#0369A1" stroke-width="3" stroke-linecap="round"/>' +
+      '<circle cx="156" cy="76" r="5" fill="#FFFFFF"/>' +
+      '<circle cx="164" cy="96" r="4" fill="#FFFFFF"/>',
+      '#E0F2FE'
+    ),
+
+    ilha: svg(
+      // Ocean water
+      '<rect x="26" y="136" width="148" height="32" rx="14" fill="#38BDF8" stroke="#0284C7" stroke-width="3.5"/>' +
+      // Sand mound
+      '<path d="M44 142 Q100 100 156 142 Z" fill="#FDE047" stroke="#CA8A04" stroke-width="4" stroke-linejoin="round"/>' +
+      // Palm trunk
+      '<path d="M98 122 Q92 86 108 62" fill="none" stroke="#92400E" stroke-width="10" stroke-linecap="round"/>' +
+      // Palm fronds
+      '<path d="M108 62 Q76 44 62 66 Q84 68 108 62 Z" fill="#22C55E" stroke="#15803D" stroke-width="3"/>' +
+      '<path d="M108 62 Q140 44 154 66 Q132 68 108 62 Z" fill="#22C55E" stroke="#15803D" stroke-width="3"/>' +
+      '<path d="M108 62 Q104 32 126 36 Q122 52 108 62 Z" fill="#4ADE80" stroke="#15803D" stroke-width="3"/>',
+      '#E0F2FE'
+    ),
+
+    cacto: svg(
+      // Terracotta pot
+      '<polygon points="68,128 132,128 124,168 76,168" fill="#FB923C" stroke="#9A3412" stroke-width="4" stroke-linejoin="round"/>' +
+      '<rect x="62" y="120" width="76" height="14" rx="5" fill="#F97316" stroke="#9A3412" stroke-width="3.5"/>' +
+      // Left & right cactus arms
+      '<path d="M84 96 L64 96 Q54 96 54 84 L54 68 Q54 58 64 58 Q74 58 74 68 L74 82 L84 82" fill="#4ADE80" stroke="#15803D" stroke-width="4" stroke-linejoin="round"/>' +
+      '<path d="M116 104 L136 104 Q146 104 146 92 L146 74 Q146 64 136 64 Q126 64 126 74 L126 90 L116 90" fill="#4ADE80" stroke="#15803D" stroke-width="4" stroke-linejoin="round"/>' +
+      // Main cactus trunk
+      '<rect x="82" y="46" width="36" height="74" rx="18" fill="#4ADE80" stroke="#15803D" stroke-width="4"/>' +
+      // Flower on top
+      '<circle cx="100" cy="40" r="8" fill="#FB7185" stroke="#BE123C" stroke-width="2.5"/>' +
+      // Cute face
+      '<circle cx="92" cy="76" r="3.5" fill="#14532D"/>' +
+      '<circle cx="108" cy="76" r="3.5" fill="#14532D"/>' +
+      '<path d="M95 85 Q100 90 105 85" fill="none" stroke="#14532D" stroke-width="2.5" stroke-linecap="round"/>',
+      '#FEF3C7'
     )
   };
 
@@ -697,6 +966,8 @@
     modeMissing: '<svg viewBox="0 0 64 64" width="54" height="54" aria-hidden="true"><rect x="6" y="16" width="24" height="32" rx="7" fill="#FFFFFF" stroke="#0284C7" stroke-width="3" stroke-dasharray="5 3"/><text x="18" y="39" text-anchor="middle" font-size="20" font-weight="800" fill="#0284C7">?</text><rect x="34" y="16" width="24" height="32" rx="7" fill="#FEF08A" stroke="#CA8A04" stroke-width="3"/><text x="46" y="39" text-anchor="middle" font-size="20" font-weight="800" fill="#854D0E">A</text></svg>',
     modeWord: '<svg viewBox="0 0 64 64" width="54" height="54" aria-hidden="true"><rect x="4" y="18" width="17" height="28" rx="5" fill="#DBEAFE" stroke="#2563EB" stroke-width="2.5"/><text x="12.5" y="38" text-anchor="middle" font-size="16" font-weight="800" fill="#1E40AF">B</text><rect x="23.5" y="18" width="17" height="28" rx="5" fill="#FCE7F3" stroke="#DB2777" stroke-width="2.5"/><text x="32" y="38" text-anchor="middle" font-size="16" font-weight="800" fill="#9D174D">O</text><rect x="43" y="18" width="17" height="28" rx="5" fill="#DBEAFE" stroke="#2563EB" stroke-width="2.5"/><text x="51.5" y="38" text-anchor="middle" font-size="16" font-weight="800" fill="#1E40AF">L</text></svg>',
     modeSyllable: '<svg viewBox="0 0 64 64" width="54" height="54" aria-hidden="true"><rect x="4" y="18" width="26" height="28" rx="7" fill="#DCFCE7" stroke="#16A34A" stroke-width="2.5"/><text x="17" y="37" text-anchor="middle" font-size="13" font-weight="800" fill="#166534">GA</text><rect x="34" y="18" width="26" height="28" rx="7" fill="#FEF3C7" stroke="#D97706" stroke-width="2.5"/><text x="47" y="37" text-anchor="middle" font-size="13" font-weight="800" fill="#92400E">TO</text></svg>',
-    modeRead: '<svg viewBox="0 0 64 64" width="54" height="54" aria-hidden="true"><rect x="6" y="10" width="52" height="20" rx="6" fill="#EDE9FE" stroke="#7C3AED" stroke-width="2.5"/><text x="32" y="25" text-anchor="middle" font-size="12" font-weight="800" fill="#5B21B6">SOL</text><circle cx="20" cy="46" r="10" fill="#FDE047" stroke="#CA8A04" stroke-width="2.5"/><circle cx="44" cy="46" r="10" fill="#E2E8F0" stroke="#64748B" stroke-width="2.5"/></svg>'
+    modeRead: '<svg viewBox="0 0 64 64" width="54" height="54" aria-hidden="true"><rect x="6" y="10" width="52" height="20" rx="6" fill="#EDE9FE" stroke="#7C3AED" stroke-width="2.5"/><text x="32" y="25" text-anchor="middle" font-size="12" font-weight="800" fill="#5B21B6">SOL</text><circle cx="20" cy="46" r="10" fill="#FDE047" stroke="#CA8A04" stroke-width="2.5"/><circle cx="44" cy="46" r="10" fill="#E2E8F0" stroke="#64748B" stroke-width="2.5"/></svg>',
+    modeDictation: '<svg viewBox="0 0 64 64" width="54" height="54" aria-hidden="true"><path d="M22 18L13 26H7v12h6l9 8V18z" fill="#A78BFA" stroke="#5B21B6" stroke-width="2.5" stroke-linejoin="round"/><path d="M28 24a8 8 0 0 1 0 16M33 19a14 14 0 0 1 0 26" fill="none" stroke="#7C3AED" stroke-width="2.8" stroke-linecap="round"/><rect x="40" y="18" width="19" height="28" rx="6" fill="#FDE047" stroke="#B45309" stroke-width="2.5"/><text x="49.5" y="38" text-anchor="middle" font-size="17" font-weight="900" fill="#92400E">?</text></svg>',
+    mysteryBox: '<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><circle cx="100" cy="100" r="88" fill="#EDE9FE"/><rect x="46" y="64" width="108" height="92" rx="22" fill="#A78BFA" stroke="#5B21B6" stroke-width="4.5"/><rect x="46" y="64" width="108" height="28" rx="12" fill="#8B5CF6" stroke="#5B21B6" stroke-width="4"/><polygon points="100,28 105,40 118,41 108,49 111,62 100,55 89,62 92,49 82,41 95,40" fill="#FDE047" stroke="#CA8A04" stroke-width="2.5"/><text x="100" y="140" text-anchor="middle" font-size="56" font-weight="900" fill="#FFFFFF">?</text></svg>'
   };
 })();

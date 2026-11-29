@@ -296,6 +296,16 @@ body.is-lowercase .case-sensitive {
   color: #BE185D;
 }
 
+.mode-violet {
+  background: #F5F3FF;
+  border-color: #8B5CF6;
+  color: #5B21B6;
+}
+
+.mode-card.mode-featured {
+  grid-column: 1 / -1;
+}
+
 /* ---------------- SETTINGS STRIP ---------------- */
 
 .settings-strip {
@@ -1195,4 +1205,67 @@ body.show-vowel-colors .char-consonant {
     width: 140px;
     height: 140px;
   }
+}
+
+/* ---------------- DICTATION MODE ---------------- */
+
+.dictation-card {
+  gap: 10px;
+  padding: 18px 28px 20px;
+}
+
+.mystery-caption {
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+  color: #6D28D9;
+}
+
+.dictation-audio-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.speak-btn-lg {
+  padding: 10px 20px;
+  font-size: 15px;
+  background: #EDE9FE;
+  border-color: #8B5CF6;
+  color: #5B21B6;
+}
+
+.speak-btn-lg.is-speaking {
+  background: #DDD6FE;
+  box-shadow: 0 0 0 5px rgba(139, 92, 246, 0.3);
+}
+
+.speak-slow-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: #ECFDF5;
+  border: 2px solid #34D399;
+  border-bottom-width: 4px;
+  color: #047857;
+  font-size: 14px;
+  font-weight: 900;
+  transition: transform 0.12s ease, box-shadow 0.15s ease;
+}
+
+.speak-slow-btn:hover {
+  transform: translateY(-2px);
+}
+
+.speak-slow-btn.is-speaking {
+  box-shadow: 0 0 0 4px rgba(52, 211, 153, 0.35);
+}
+
+.illustration-box.is-revealed {
+  border-radius: 24px;
+  box-shadow: 0 0 0 6px rgba(250, 204, 21, 0.35);
 }

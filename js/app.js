@@ -33,6 +33,15 @@
       badge: 'LEITURA',
       color: 'mode-berry',
       iconKey: 'modeRead'
+    },
+    {
+      id: 'dictation',
+      title: 'DITADO MÁGICO',
+      subtitle: 'Ouça a palavra, monte as letras e descubra a figura!',
+      badge: 'ÁUDIO',
+      color: 'mode-violet',
+      iconKey: 'modeDictation',
+      featured: true
     }
   ];
 
@@ -159,7 +168,7 @@
         missingIdx: missingIdx,
         options: options
       };
-    } else if (state.mode === 'build-word') {
+    } else if (state.mode === 'build-word' || state.mode === 'dictation') {
       var letters = wordObj.word.split('');
       var extras = data.settings.extraLetters
         ? window.AppWordHelpers.getDistractorLetters(letters, 2)
@@ -239,8 +248,9 @@
     }).join('');
 
     var modeCardsHtml = MODES.map(function (m) {
+      var extraCls = m.featured ? ' mode-featured' : '';
       return (
-        '<button type="button" class="mode-card ' + m.color + '" data-mode="' + m.id + '">' +
+        '<button type="button" class="mode-card ' + m.color + extraCls + '" data-mode="' + m.id + '">' +
           '<div class="mode-card-top">' +
             '<div class="mode-icon">' + window.AppIcons[m.iconKey] + '</div>' +
             '<span class="mode-badge">' + escapeHtml(m.badge) + '</span>' +
@@ -389,6 +399,8 @@
       bodyHtml = buildSyllablesHtml(wordObj, catInfo);
     } else if (state.mode === 'read-match') {
       bodyHtml = buildReadMatchHtml(wordObj, catInfo);
+    } else if (state.mode === 'dictation') {
+      bodyHtml = buildDictationHtml(wordObj, catInfo);
     }
 
     appEl.innerHTML =
@@ -440,22 +452,50 @@
         btn.title = nextVal ? 'Desativar som' : 'Ativar som';
       }
       var speakBtn = document.getElementById('speak-word-btn');
-      if (speakBtn) speakBtn.disabled = !nextVal;
+      if (speakBtn && state.mode !== 'dictation') {
+        speakBtn.disabled = !nextVal;
+      }
     });
 
     document.getElementById('hint-btn').addEventListener('click', handleHint);
 
+    function ensureSoundEnabledForDictation() {
+      if (state.mode !== 'dictation') return;
+      var curSound = window.AppStorage.load().settings.soundEnabled !== false;
+      if (!curSound) {
+        window.AppStorage.updateSetting('soundEnabled', true);
+        var btn = document.getElementById('sound-toggle-btn');
+        if (btn) {
+          btn.classList.remove('is-muted');
+          btn.innerHTML = window.AppIcons.speaker;
+          btn.title = 'Desativar som';
+        }
+      }
+    }
+
     var speakBtn = document.getElementById('speak-word-btn');
     if (speakBtn) {
-      speakBtn.disabled = !soundOn;
+      if (state.mode !== 'dictation') {
+        speakBtn.disabled = !soundOn;
+      }
       speakBtn.addEventListener('click', function () {
+        ensureSoundEnabledForDictation();
         window.AppAudio.speakWord(wordObj);
+      });
+    }
+
+    var speakSlowBtn = document.getElementById('speak-slow-btn');
+    if (speakSlowBtn) {
+      speakSlowBtn.addEventListener('click', function () {
+        ensureSoundEnabledForDictation();
+        window.AppAudio.speakWordSlow(wordObj);
       });
     }
 
     var picBox = document.getElementById('illustration-box');
     if (picBox) {
       picBox.addEventListener('click', function () {
+        ensureSoundEnabledForDictation();
         window.AppAudio.speakWord(wordObj);
       });
     }
@@ -463,6 +503,8 @@
     window.AppAudio.setSpeakingListener(function (active) {
       var btn = document.getElementById('speak-word-btn');
       if (btn) btn.classList.toggle('is-speaking', active);
+      var slowBtn = document.getElementById('speak-slow-btn');
+      if (slowBtn) slowBtn.classList.toggle('is-speaking', active);
     });
 
     if (state.mode === 'read-match') {
@@ -476,12 +518,15 @@
       nextBtn.addEventListener('click', goToNextWord);
     }
 
-    if (autoSpeak && !state.wordSolved && state.mode !== 'read-match' && soundOn) {
+    var shouldSpeakOnOpen = (state.mode === 'dictation' && soundOn) ||
+      (autoSpeak && state.mode !== 'read-match' && soundOn);
+
+    if (shouldSpeakOnOpen && !state.wordSolved) {
       window.setTimeout(function () {
         if (state.screen === 'game' && !state.wordSolved && state.roundWords[state.currentIndex] === wordObj) {
           window.AppAudio.speakWord(wordObj);
         }
-      }, 220);
+      }, 240);
     }
   }
 
@@ -504,13 +549,58 @@
     );
   }
 
+  function buildDictationHtml(wordObj, catInfo) {
+    var p = state.roundPuzzle;
+    var slotsHtml = p.expected.map(function (ch, idx) {
+      return (
+        '<div class="word-slot" data-slot-index="' + idx + '" data-expected="' + escapeHtml(ch) + '">' +
+          '<span class="slot-ghost-hint case-sensitive" aria-hidden="true"></span>' +
+        '</div>'
+      );
+    }).join('');
+
+    var trayHtml = p.tray.map(function (ch, idx) {
+      return (
+        '<button type="button" class="tray-tile ' + tileClassForText(ch) + '" data-value="' + escapeHtml(ch) + '" data-tile-idx="' + idx + '">' +
+          '<span class="case-sensitive">' + escapeHtml(ch) + '</span>' +
+        '</button>'
+      );
+    }).join('');
+
+    return (
+      '<div class="picture-card dictation-card" id="picture-card">' +
+        '<span class="cat-badge" style="color:' + catInfo.color + '; background:' + catInfo.bg + '">' +
+          escapeHtml(catInfo.label) +
+        '</span>' +
+        '<div class="illustration-box is-clickable is-mystery" id="illustration-box" title="Toque para ouvir">' +
+          window.AppIcons.mysteryBox +
+        '</div>' +
+        '<div class="mystery-caption" id="mystery-caption">ESCUTE E MONTE PARA DESCOBRIR!</div>' +
+        '<div class="dictation-audio-controls">' +
+          '<button type="button" class="speak-btn speak-btn-lg" id="speak-word-btn" title="Ouvir palavra">' +
+            window.AppIcons.speaker +
+            '<span>OUVIR PALAVRA</span>' +
+          '</button>' +
+          '<button type="button" class="speak-slow-btn" id="speak-slow-btn" title="Ouvir sílaba por sílaba bem devagar">' +
+            '<span>🐢 DEVAGAR</span>' +
+          '</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="slots-row" id="slots-row">' + slotsHtml + '</div>' +
+      renderCelebrationBanner() +
+      '<div class="tray-row" id="tray-row">' + trayHtml + '</div>'
+    );
+  }
+
   function renderCelebrationBanner() {
     if (!state.wordSolved) {
-      return '<div class="helper-instruction" id="helper-instruction">' +
-        (state.mode === 'read-match'
-          ? 'Leia a palavra e clique na figura certa!'
-          : 'Arraste para o quadrinho ou clique na peça!') +
-        '</div>';
+      var instr = 'Arraste para o quadrinho ou clique na peça!';
+      if (state.mode === 'read-match') {
+        instr = 'Leia a palavra e clique na figura certa!';
+      } else if (state.mode === 'dictation') {
+        instr = 'Ouça a palavra e monte as letras para revelar a figura!';
+      }
+      return '<div class="helper-instruction" id="helper-instruction">' + instr + '</div>';
     }
     var isLast = state.currentIndex >= state.roundWords.length - 1;
     var nextLabel = isLast ? 'VER RESULTADO →' : 'PRÓXIMA PALAVRA →';
@@ -652,7 +742,7 @@
     var stage = document.getElementById('game-stage');
     if (!stage) return;
 
-    function placeTileInSlot(tileEl, slotEl) {
+    function placeTileInSlot(tileEl, slotEl, fromDrag) {
       if (state.wordSolved) return;
       var value = tileEl.getAttribute('data-value');
       var expected = slotEl.getAttribute('data-expected');
@@ -674,13 +764,17 @@
         if (remaining.length > 0) {
           var filledCount = document.querySelectorAll('#slots-row .word-slot.slot-filled').length;
           window.AppAudio.playEffect('snap', filledCount - 1);
-          speakTileValue(value);
+          if (!fromDrag) {
+            speakTileValue(value);
+          }
         } else {
           onWordSolved(wordObj, document.getElementById('picture-card'));
         }
       } else {
         window.AppAudio.playEffect('mismatch');
-        speakTileValue(value);
+        if (!fromDrag) {
+          speakTileValue(value);
+        }
         triggerShake(tileEl);
         slotEl.classList.remove('slot-mismatch');
         void slotEl.offsetWidth;
@@ -692,7 +786,7 @@
       if (state.wordSolved) return;
       var firstEmpty = stage.querySelector('.word-slot:not(.slot-filled)');
       if (!firstEmpty) return;
-      placeTileInSlot(tileEl, firstEmpty);
+      placeTileInSlot(tileEl, firstEmpty, false);
     }
 
     state.activeDragCleanup = window.AppDrag.attach({
@@ -703,7 +797,9 @@
         if (state.wordSolved) return;
         speakTileValue(tileEl.getAttribute('data-value'));
       },
-      onAttemptPlace: placeTileInSlot,
+      onAttemptPlace: function (tileEl, slotEl) {
+        placeTileInSlot(tileEl, slotEl, true);
+      },
       onTapTile: tapTile
     });
   }
@@ -746,7 +842,16 @@
     }
 
     var picBox = document.getElementById('illustration-box');
-    if (picBox) picBox.classList.add('celebrate-bounce');
+    if (picBox) {
+      if (state.mode === 'dictation') {
+        picBox.innerHTML = window.AppIllustrations[wordObj.id];
+        picBox.classList.remove('is-mystery');
+        picBox.classList.add('is-revealed');
+        var mysteryCaption = document.getElementById('mystery-caption');
+        if (mysteryCaption) mysteryCaption.style.display = 'none';
+      }
+      picBox.classList.add('celebrate-bounce');
+    }
 
     var filledSlots = document.querySelectorAll('#slots-row .word-slot');
     for (var j = 0; j < filledSlots.length; j++) {

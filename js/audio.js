@@ -13,124 +13,163 @@
   var PENTATONIC_FREQS = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66];
 
   var LETTER_MAP = {
-    A: 'á',
+    A: 'a',
     B: 'bê',
     C: 'cê',
     D: 'dê',
     E: 'é',
-    F: 'éfe',
+    F: 'f',
     G: 'gê',
     H: 'agá',
     I: 'i',
-    J: 'jóta',
-    K: 'cá',
-    L: 'éle',
-    M: 'ême',
-    N: 'êne',
+    J: 'jota',
+    K: 'ka',
+    L: 'l',
+    M: 'eme',
+    N: 'ene',
     O: 'ó',
     P: 'pê',
     Q: 'quê',
-    R: 'érre',
-    S: 'ésse',
+    R: 'r',
+    S: 's',
     T: 'tê',
     U: 'u',
     V: 'vê',
     W: 'dáblio',
-    X: 'chis',
+    X: 'xis',
     Y: 'ípsilon',
     Z: 'zê'
   };
 
   var SYLLABLE_MAP = {
-    A: 'á',
-    BA: 'bá',
-    BO: 'bô',
-    CA: 'cá',
-    CO: 'cô',
-    DA: 'dá',
-    DO: 'dô',
-    DRA: 'drá',
-    ES: 'és',
-    FLOR: 'flôr',
-    FO: 'fó',
-    GA: 'gá',
-    GO: 'gô',
-    LA: 'lá',
-    LO: 'lô',
-    LU: 'lú',
-    MA: 'má',
-    NA: 'ná',
-    NE: 'né',
-    NO: 'nô',
-    NU: 'nú',
-    O: 'ô',
-    PA: 'pá',
-    PE: 'pê',
-    PI: 'pí',
-    PO: 'pô',
-    RA: 'rá',
-    RAI: 'rái',
-    SA: 'sá',
-    SO: 'sô',
-    SOL: 'sól',
-    SU: 'sú',
-    TA: 'tá',
-    TE: 'tê',
-    TO: 'tô',
-    TRE: 'trê',
-    TU: 'tú',
-    U: 'ú',
-    UR: 'úr',
-    VA: 'vá',
-    VE: 'vé',
-    VEM: 'vêm',
-    VO: 'vô'
+    A: 'a',
+    BA: 'ba',
+    BAR: 'bar',
+    BO: 'bo',
+    BRA: 'bra',
+    CA: 'ca',
+    CAC: 'cac',
+    CAR: 'car',
+    CE: 'ce',
+    CO: 'co',
+    DA: 'da',
+    DO: 'do',
+    DRA: 'dra',
+    ES: 'es',
+    FLOR: 'flor',
+    FO: 'fo',
+    GA: 'ga',
+    GO: 'go',
+    I: 'i',
+    JA: 'ja',
+    JO: 'jo',
+    LA: 'la',
+    LHA: 'lha',
+    LI: 'li',
+    LO: 'lo',
+    LU: 'lu',
+    MA: 'ma',
+    MO: 'mo',
+    NA: 'na',
+    NE: 'ne',
+    NO: 'no',
+    NOU: 'nou',
+    NU: 'nu',
+    O: 'o',
+    ON: 'on',
+    PA: 'pa',
+    PE: 'pe',
+    PEI: 'pei',
+    PI: 'pi',
+    PIZ: 'pit',
+    PO: 'po',
+    QUEI: 'quei',
+    RA: 'ra',
+    RAI: 'rai',
+    RAN: 'ran',
+    RO: 'ro',
+    RU: 'ru',
+    SA: 'sa',
+    SO: 'so',
+    SOL: 'sol',
+    SU: 'su',
+    TA: 'ta',
+    TE: 'te',
+    TO: 'to',
+    TRE: 'tre',
+    TU: 'tu',
+    U: 'u',
+    UR: 'ur',
+    VA: 'va',
+    VE: 've',
+    VEM: 'vem',
+    VO: 'vo',
+    VRO: 'vro',
+    XE: 'che',
+    ZA: 'za',
+    ZE: 'ze'
   };
 
   var WORD_SYLLABLE_SPEECH = {
     // Animais
-    gato: ['gá', 'tô'],
-    pato: ['pá', 'tô'],
-    sapo: ['sá', 'pô'],
-    vaca: ['vá', 'cá'],
-    foca: ['fó', 'cá'],
-    rato: ['rá', 'tô'],
-    lobo: ['lô', 'bô'],
-    urso: ['úr', 'sô'],
-    tucano: ['tú', 'cá', 'nô'],
+    gato: ['ga', 'to'],
+    pato: ['pa', 'to'],
+    sapo: ['sa', 'po'],
+    vaca: ['va', 'ca'],
+    foca: ['fo', 'ca'],
+    rato: ['ra', 'to'],
+    lobo: ['lo', 'bo'],
+    urso: ['ur', 'so'],
+    tucano: ['tu', 'ca', 'no'],
+    zebra: ['ze', 'bra'],
+    coruja: ['co', 'ru', 'ja'],
+    macaco: ['ma', 'ca', 'co'],
+    peixe: ['pei', 'xe'],
 
     // Comidas
-    uva: ['ú', 'vá'],
-    bolo: ['bô', 'lô'],
-    pera: ['pê', 'rá'],
-    banana: ['bá', 'ná', 'ná'],
-    ovo: ['ô', 'vô'],
-    sopa: ['sô', 'pá'],
-    suco: ['sú', 'cô'],
-    pipoca: ['pí', 'pó', 'cá'],
-    tomate: ['tô', 'má', 'tê'],
+    uva: ['u', 'va'],
+    bolo: ['bo', 'lo'],
+    pera: ['pe', 'ra'],
+    banana: ['ba', 'na', 'na'],
+    ovo: ['o', 'vo'],
+    sopa: ['so', 'pa'],
+    suco: ['su', 'co'],
+    pipoca: ['pi', 'po', 'ca'],
+    tomate: ['to', 'ma', 'te'],
+    pizza: ['pit', 'sa'],
+    queijo: ['quei', 'jo'],
+    morango: ['mo', 'ran', 'go'],
+    cenoura: ['ce', 'nou', 'ra'],
 
     // Objetos
-    bola: ['bó', 'lá'],
-    casa: ['cá', 'zá'],
-    dado: ['dá', 'dô'],
-    mala: ['má', 'lá'],
-    cama: ['cá', 'má'],
-    vela: ['vé', 'lá'],
-    pipa: ['pí', 'pá'],
-    bota: ['bó', 'tá'],
-    boneca: ['bô', 'né', 'cá'],
+    bola: ['bo', 'la'],
+    casa: ['ca', 'za'],
+    dado: ['da', 'do'],
+    mala: ['ma', 'la'],
+    cama: ['ca', 'ma'],
+    vela: ['ve', 'la'],
+    pipa: ['pi', 'pa'],
+    bota: ['bo', 'ta'],
+    boneca: ['bo', 'ne', 'ca'],
+    carro: ['car', 'ro'],
+    barco: ['bar', 'co'],
+    livro: ['li', 'vro'],
+    coroa: ['co', 'ro', 'a'],
 
     // Natureza
-    lua: ['lú', 'á'],
-    nuvem: ['nú', 'vêm'],
-    sol: ['sól'],
-    flor: ['flôr'],
-    fogo: ['fô', 'gô'],
-    gota: ['gô', 'tá'],
-    raio: ['rái', 'ô'],
-    pedra: ['pé', 'drá'],
-    estrela: ['és', 'trê', 'lá']
+    lua: ['lu', 'a'],
+    nuvem: ['nu', 'vem'],
+    sol: ['sol'],
+    flor: ['flor'],
+    fogo: ['fo', 'go'],
+    gota: ['go', 'ta'],
+    raio: ['rai', 'o'],
+    pedra: ['pe', 'dra'],
+    estrela: ['es', 'tre', 'la'],
+    folha: ['fo', 'lha'],
+    onda: ['on', 'da'],
+    ilha: ['i', 'lha'],
+    cacto: ['cac', 'to']
   };
 
   function isSoundEnabled() {
@@ -438,6 +477,53 @@
         if (token === speechToken) notifySpeaking(false);
         if (onDone) onDone();
       });
+    },
+
+    speakWordSlow: function (wordObj, onDone) {
+      if (!isSoundEnabled() || !wordObj) {
+        if (onDone) onDone();
+        return;
+      }
+      stopSpeechAndAudio();
+      var token = speechToken;
+      notifySpeaking(true);
+
+      var speechSyllables = WORD_SYLLABLE_SPEECH[wordObj.id];
+      if (!speechSyllables && Array.isArray(wordObj.syllables)) {
+        speechSyllables = [];
+        for (var i = 0; i < wordObj.syllables.length; i++) {
+          var s = String(wordObj.syllables[i]).toUpperCase();
+          speechSyllables.push(SYLLABLE_MAP[s] || s.toLowerCase());
+        }
+      }
+
+      if (!speechSyllables || speechSyllables.length <= 1) {
+        speakUtterance(wordObj.word.toLowerCase(), 0.72, token, function () {
+          if (token === speechToken) notifySpeaking(false);
+          if (onDone) onDone();
+        });
+        return;
+      }
+
+      var idx = 0;
+      function speakNextSlow() {
+        if (token !== speechToken) return;
+        if (idx < speechSyllables.length) {
+          var currentSyl = speechSyllables[idx];
+          idx += 1;
+          speakUtterance(currentSyl, 0.78, token, function () {
+            if (token !== speechToken) return;
+            if (idx < speechSyllables.length) {
+              scheduleTimer(speakNextSlow, 320);
+            } else {
+              if (token === speechToken) notifySpeaking(false);
+              if (onDone) onDone();
+            }
+          });
+        }
+      }
+
+      speakNextSlow();
     },
 
     speakWordCelebration: function (wordObj, onDone) {
