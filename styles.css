@@ -76,11 +76,18 @@ body.is-lowercase .case-sensitive {
   display: flex;
   align-items: center;
   gap: 16px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.brand-block > div {
+  min-width: 0;
 }
 
 .brand-tiles {
   display: flex;
   gap: 6px;
+  flex-shrink: 0;
 }
 
 .mini-tile {
@@ -102,6 +109,7 @@ body.is-lowercase .case-sensitive {
   letter-spacing: 1px;
   line-height: 1.05;
   color: #1E293B;
+  overflow-wrap: break-word;
 }
 
 .brand-sub {
@@ -109,6 +117,7 @@ body.is-lowercase .case-sensitive {
   font-size: 15px;
   font-weight: 700;
   color: var(--ink-soft);
+  overflow-wrap: break-word;
 }
 
 .header-actions {
@@ -1268,4 +1277,109 @@ body.show-vowel-colors .char-consonant {
 .illustration-box.is-revealed {
   border-radius: 24px;
   box-shadow: 0 0 0 6px rgba(250, 204, 21, 0.35);
+}
+
+@media (max-width: 600px) {
+  .page-shell {
+    padding: 14px 12px 24px;
+    gap: 14px;
+  }
+
+  .menu-header {
+    padding: 16px 14px;
+    justify-content: center;
+    gap: 14px;
+  }
+
+  .brand-block {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 10px;
+    width: 100%;
+  }
+
+  .mini-tile {
+    width: 38px;
+    height: 42px;
+    font-size: 21px;
+  }
+
+  .brand-title {
+    font-size: 26px;
+    letter-spacing: 0.5px;
+  }
+
+  .brand-sub {
+    font-size: 14px;
+  }
+
+  .header-actions {
+    justify-content: center;
+    width: 100%;
+    gap: 8px;
+  }
+
+  .sticker-pill {
+    padding: 8px 12px;
+    font-size: 13px;
+  }
+
+  .album-btn {
+    padding: 10px 14px;
+    font-size: 14px;
+  }
+
+  .game-topbar {
+    flex-wrap: wrap;
+    padding: 10px 12px;
+    gap: 10px;
+  }
+
+  .topbar-center {
+    order: 3;
+    width: 100%;
+  }
+
+  .picture-card,
+  .dictation-card,
+  .read-word-banner,
+  .tray-row {
+    max-width: 100%;
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+
+  .read-word-text {
+    font-size: 34px;
+    letter-spacing: 3px;
+    text-align: center;
+    word-break: break-word;
+  }
+
+  .choices-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .choice-card {
+    padding: 10px;
+    border-radius: 18px;
+  }
+}
+
+@media (max-width: 440px) {
+  .word-slot,
+  .tray-tile {
+    width: 50px;
+    min-width: 50px;
+    height: 56px;
+    font-size: 26px;
+    border-radius: 14px;
+  }
+
+  .slots-row,
+  .tray-row {
+    gap: 8px;
+  }
 }

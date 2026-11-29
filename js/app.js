@@ -52,6 +52,7 @@
     currentIndex: 0,
     roundScore: 0,
     wordSolved: false,
+    solvedAt: 0,
     newlyUnlockedInWord: false,
     hintLevel: 0,
     activeDragCleanup: null,
@@ -829,6 +830,7 @@
 
   function onWordSolved(wordObj, burstOriginEl) {
     state.wordSolved = true;
+    state.solvedAt = Date.now();
     state.roundScore += 1;
     state.newlyUnlockedInWord = window.AppStorage.unlockWord(wordObj.id, state.mode);
 
@@ -871,7 +873,15 @@
       wrapper.innerHTML = renderCelebrationBanner();
       existingInstr.parentNode.replaceChild(wrapper.firstChild, existingInstr);
       var nextBtn = document.getElementById('next-word-btn');
-      if (nextBtn) nextBtn.addEventListener('click', goToNextWord);
+      if (nextBtn) {
+        nextBtn.disabled = true;
+        nextBtn.addEventListener('click', goToNextWord);
+        window.setTimeout(function () {
+          if (state.screen === 'game' && state.wordSolved && state.roundWords[state.currentIndex] === wordObj) {
+            nextBtn.disabled = false;
+          }
+        }, 600);
+      }
     }
 
     var choices = document.getElementById('choices-grid');
@@ -952,6 +962,7 @@
   }
 
   function goToNextWord() {
+    if (state.wordSolved && Date.now() - state.solvedAt < 600) return;
     window.AppAudio.stop();
     window.AppAudio.playEffect('tap');
     if (state.currentIndex + 1 < state.roundWords.length) {

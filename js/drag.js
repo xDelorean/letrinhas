@@ -151,6 +151,8 @@
 
         cleanupDrag();
 
+        if (e.preventDefault) e.preventDefault();
+
         if (!wasDragging) {
           if (typeof onTapTile === 'function') {
             onTapTile(tile);
