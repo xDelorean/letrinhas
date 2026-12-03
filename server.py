@@ -26,7 +26,14 @@ AVATAR_IDS = (
     'macaco', 'peixe', 'urso', 'lobo', 'foca', 'vaca',
 )
 VALID_MODES = (
-    'missing-letter', 'build-word', 'build-syllables', 'read-match', 'dictation',
+    'missing-letter',
+    'missing-syllable',
+    'build-word',
+    'build-syllables',
+    'read-match',
+    'sound-hunt',
+    'dictation',
+    'mini-phrases',
 )
 VALID_CATEGORIES = ('todos', 'animais', 'comidas', 'objetos', 'natureza')
 VALID_LEVELS = ('todos', '1', '2', '3')

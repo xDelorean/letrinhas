@@ -782,6 +782,25 @@
       playRecordedOrTtsWord(wordObj, s.token, s.finish);
     },
 
+    // Texto livre curto (usado em mini-frases e leitura combinada).
+    speakText: function (text, onDone) {
+      var clean = String(text || '').trim();
+      if (!isSoundEnabled() || !clean) {
+        if (onDone) onDone();
+        return;
+      }
+      stopSpeechAndAudio();
+      var token = speechToken;
+      var done = false;
+      notifySpeaking(true);
+      speakUtterance(clean.toLowerCase(), 0.88, token, function () {
+        if (done || token !== speechToken) return;
+        done = true;
+        notifySpeaking(false);
+        if (onDone) onDone();
+      });
+    },
+
     // Sílaba por sílaba, devagar (botão "devagar" / tartaruga).
     speakWordSlow: function (wordObj, onDone) {
       var s = beginWordSpeech(wordObj, onDone);

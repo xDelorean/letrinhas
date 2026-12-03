@@ -18,11 +18,11 @@ Base atual: 5 modos de jogo, 100 palavras ilustradas (Níveis 1, 2 e 3), áudio 
 - [ ] **Registro de erros e uso de dicas por palavra (SQLite)**: expandir `profile_progress` para registrar erros e dicas além de `count` e `modes`, permitindo:
   - repetição espaçada (priorizar palavras em que a criança teve mais dúvida);
   - adaptação automática de ajuda (ex.: dica visual após 3 tentativas incorretas seguidas).
-- [ ] **Novos modos de jogo**:
+- [x] **Novos modos de jogo**:
   - **Qual sílaba falta?** (ponte entre *Qual letra falta?* e *Monte com sílabas*);
   - **Caça-rima / Som inicial** (consciência fonológica: identificar figuras que começam ou rimam com o mesmo som);
   - **Mini-frases** (nível avançado: montar 2–3 palavras simples, ex.: *"O GATO PULA"*).
-- [ ] **Suporte a teclado físico no computador**: permitir digitar letras diretamente no teclado além de clicar e arrastar.
+- [x] **Suporte a teclado físico no computador**: permitir digitar letras diretamente no teclado além de clicar e arrastar.
 
 ---
 

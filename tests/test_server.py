@@ -238,6 +238,15 @@ class LetrinhasServerTests(unittest.TestCase):
             self.assertEqual(st, 200)
             self.assertTrue(unl['isNew'])
 
+    def test_new_phase2_modes_unlock(self):
+        st, p = self.request('POST', '/api/profiles', body={'name': 'Bento', 'avatar': 'gato'})
+        self.assertEqual(st, 201)
+        tok = p['token']
+        for mode_id in ('missing-syllable', 'sound-hunt', 'mini-phrases'):
+            st, res = self.request('POST', '/api/me/unlock', body={'wordId': 'gato', 'modeId': mode_id}, token=tok)
+            self.assertEqual(st, 200)
+            self.assertIn(mode_id, res['entry']['modes'])
+
 
 if __name__ == '__main__':
     unittest.main()

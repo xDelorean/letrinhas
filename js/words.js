@@ -140,6 +140,157 @@
     { id: 'poco', word: 'POÇO', syllables: ['PO', 'ÇO'], category: 'natureza', level: 3, audio: null }
   ];
 
+  window.AppPhrases = [
+    // Animais (7)
+    { id: 'p_gato', wordId: 'gato', words: ['O', 'GATO', 'PULA'], distractors: ['CORRE', 'A'], category: 'animais', level: 1 },
+    { id: 'p_pato', wordId: 'pato', words: ['O', 'PATO', 'NADA'], distractors: ['VOA', 'A'], category: 'animais', level: 1 },
+    { id: 'p_sapo', wordId: 'sapo', words: ['O', 'SAPO', 'CANTA'], distractors: ['DORME', 'A'], category: 'animais', level: 1 },
+    { id: 'p_coruja', wordId: 'coruja', words: ['A', 'CORUJA', 'VOA'], distractors: ['NADA', 'O'], category: 'animais', level: 2 },
+    { id: 'p_macaco', wordId: 'macaco', words: ['O', 'MACACO', 'COME', 'BANANA'], distractors: ['BEBE', 'A'], category: 'animais', level: 2 },
+    { id: 'p_leao', wordId: 'leao', words: ['O', 'LEÃO', 'É', 'FORTE'], distractors: ['PEQUENO', 'A'], category: 'animais', level: 3 },
+    { id: 'p_passaro', wordId: 'passaro', words: ['O', 'PÁSSARO', 'VOA', 'ALTO'], distractors: ['BAIXO', 'A'], category: 'animais', level: 3 },
+
+    // Comidas (7)
+    { id: 'p_bolo', wordId: 'bolo', words: ['O', 'BOLO', 'É', 'DOCE'], distractors: ['AZEDO', 'A'], category: 'comidas', level: 1 },
+    { id: 'p_suco', wordId: 'suco', words: ['O', 'SUCO', 'ESTÁ', 'BOM'], distractors: ['QUENTE', 'A'], category: 'comidas', level: 1 },
+    { id: 'p_uva', wordId: 'uva', words: ['A', 'UVA', 'É', 'ROXA'], distractors: ['AZUL', 'O'], category: 'comidas', level: 1 },
+    { id: 'p_pipoca', wordId: 'pipoca', words: ['A', 'PIPOCA', 'PULA'], distractors: ['CAI', 'O'], category: 'comidas', level: 2 },
+    { id: 'p_banana', wordId: 'banana', words: ['A', 'BANANA', 'É', 'AMARELA'], distractors: ['VERDE', 'O'], category: 'comidas', level: 2 },
+    { id: 'p_maca', wordId: 'maca', words: ['A', 'MAÇÃ', 'É', 'VERMELHA'], distractors: ['AZUL', 'O'], category: 'comidas', level: 3 },
+    { id: 'p_picole', wordId: 'picole', words: ['O', 'PICOLÉ', 'É', 'GELADO'], distractors: ['QUENTE', 'A'], category: 'comidas', level: 3 },
+
+    // Objetos (6)
+    { id: 'p_bola', wordId: 'bola', words: ['A', 'BOLA', 'ROLA'], distractors: ['VOA', 'O'], category: 'objetos', level: 1 },
+    { id: 'p_pipa', wordId: 'pipa', words: ['A', 'PIPA', 'SOBE'], distractors: ['NADA', 'O'], category: 'objetos', level: 1 },
+    { id: 'p_barco', wordId: 'barco', words: ['O', 'BARCO', 'NAVEGA'], distractors: ['VOA', 'A'], category: 'objetos', level: 2 },
+    { id: 'p_foguete', wordId: 'foguete', words: ['O', 'FOGUETE', 'VOA', 'ALTO'], distractors: ['NADA', 'A'], category: 'objetos', level: 2 },
+    { id: 'p_chave', wordId: 'chave', words: ['A', 'CHAVE', 'É', 'DOURADA'], distractors: ['GELADA', 'O'], category: 'objetos', level: 3 },
+    { id: 'p_balao', wordId: 'balao', words: ['O', 'BALÃO', 'É', 'ROSA'], distractors: ['VERDE', 'A'], category: 'objetos', level: 3 },
+
+    // Natureza (6)
+    { id: 'p_sol', wordId: 'sol', words: ['O', 'SOL', 'BRILHA'], distractors: ['CHOVE', 'A'], category: 'natureza', level: 1 },
+    { id: 'p_lua', wordId: 'lua', words: ['A', 'LUA', 'APARECE'], distractors: ['CORRE', 'O'], category: 'natureza', level: 1 },
+    { id: 'p_flor', wordId: 'flor', words: ['A', 'FLOR', 'É', 'BONITA'], distractors: ['GELADA', 'O'], category: 'natureza', level: 2 },
+    { id: 'p_estrela', wordId: 'estrela', words: ['A', 'ESTRELA', 'BRILHA'], distractors: ['NADA', 'O'], category: 'natureza', level: 2 },
+    { id: 'p_chuva', wordId: 'chuva', words: ['A', 'CHUVA', 'CAI'], distractors: ['SOBE', 'O'], category: 'natureza', level: 3 },
+    { id: 'p_arvore', wordId: 'arvore', words: ['A', 'ÁRVORE', 'É', 'VERDE'], distractors: ['ROXA', 'O'], category: 'natureza', level: 3 }
+  ];
+
+  var RHYME_GROUPS = [
+    ['gato', 'pato', 'rato', 'sapato'],
+    ['vela', 'estrela', 'panela'],
+    ['leao', 'tubarao', 'limao', 'balao', 'vulcao'],
+    ['foca', 'pipoca'],
+    ['bota', 'gota'],
+    ['uva', 'chuva'],
+    ['tomate', 'abacate'],
+    ['galinha', 'pinha'],
+    ['cafe', 'jacare', 'picole']
+  ];
+
+  var RHYME_GROUP_INDEX = {};
+  (function buildRhymeIndex() {
+    for (var i = 0; i < RHYME_GROUPS.length; i++) {
+      for (var j = 0; j < RHYME_GROUPS[i].length; j++) {
+        RHYME_GROUP_INDEX[RHYME_GROUPS[i][j]] = i;
+      }
+    }
+  })();
+
+  function stripAccents(str) {
+    var s = String(str || '');
+    if (s.normalize) {
+      s = s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    }
+    return s;
+  }
+
+  function normalizeForKeyboard(str) {
+    return stripAccents(String(str || '').toUpperCase()).replace(/Ç/g, 'C');
+  }
+
+  function getInitialSyllableKey(wordObj) {
+    if (!wordObj || !Array.isArray(wordObj.syllables) || wordObj.syllables.length === 0) return '';
+    return stripAccents(String(wordObj.syllables[0]).toUpperCase());
+  }
+
+  function getInitialPhonemeKey(wordObj) {
+    var w = stripAccents(String(wordObj && wordObj.word || '').toUpperCase());
+    if (!w) return '';
+    if (w.indexOf('CH') === 0) return 'CH';
+    if (w.indexOf('CE') === 0 || w.indexOf('CI') === 0) return 'S';
+    if (w.indexOf('GE') === 0 || w.indexOf('GI') === 0) return 'J';
+    return w.charAt(0);
+  }
+
+  function findWordsByIds(ids, excludeId) {
+    var set = {};
+    for (var i = 0; i < ids.length; i++) set[ids[i]] = true;
+    return window.AppWords.filter(function (w) {
+      return w.id !== excludeId && !!set[w.id];
+    });
+  }
+
+  function getRhymePartners(wordObj) {
+    if (!wordObj) return [];
+    var idx = RHYME_GROUP_INDEX[wordObj.id];
+    if (idx === undefined) return [];
+    return findWordsByIds(RHYME_GROUPS[idx], wordObj.id);
+  }
+
+  function getInitialSoundPartners(wordObj) {
+    if (!wordObj) return [];
+    var sylKey = getInitialSyllableKey(wordObj);
+    var sameSyl = window.AppWords.filter(function (w) {
+      return w.id !== wordObj.id && getInitialSyllableKey(w) === sylKey;
+    });
+    if (sameSyl.length > 0) return sameSyl;
+
+    var phonKey = getInitialPhonemeKey(wordObj);
+    return window.AppWords.filter(function (w) {
+      return w.id !== wordObj.id && getInitialPhonemeKey(w) === phonKey;
+    });
+  }
+
+  function getSoundHuntPrompt(wordObj) {
+    if (!wordObj) return null;
+    var rhymePartners = getRhymePartners(wordObj);
+    var initialPartners = getInitialSoundPartners(wordObj);
+    if (rhymePartners.length === 0 && initialPartners.length === 0) return null;
+
+    var kind;
+    if (rhymePartners.length > 0 && initialPartners.length > 0) {
+      kind = Math.random() < 0.55 ? 'rhyme' : 'initial';
+    } else {
+      kind = rhymePartners.length > 0 ? 'rhyme' : 'initial';
+    }
+
+    var partners = kind === 'rhyme' ? rhymePartners : initialPartners;
+    var answer = shuffle(partners)[0];
+
+    var targetRhyme = RHYME_GROUP_INDEX[wordObj.id];
+    var targetSyl = getInitialSyllableKey(wordObj);
+    var targetPhon = getInitialPhonemeKey(wordObj);
+
+    var distractorsPool = window.AppWords.filter(function (w) {
+      if (w.id === wordObj.id || w.id === answer.id) return false;
+      if (targetRhyme !== undefined && RHYME_GROUP_INDEX[w.id] === targetRhyme) return false;
+      if (getInitialSyllableKey(w) === targetSyl) return false;
+      if (getInitialPhonemeKey(w) === targetPhon) return false;
+      return true;
+    });
+
+    var distractors = shuffle(distractorsPool).slice(0, 2);
+    if (distractors.length < 2) return null;
+
+    return {
+      kind: kind,
+      target: wordObj,
+      answer: answer,
+      choices: shuffle([answer, distractors[0], distractors[1]])
+    };
+  }
+
   var VOWELS = {
     A: true, Á: true, À: true, Â: true, Ã: true,
     E: true, É: true, Ê: true,
@@ -164,6 +315,12 @@
     isVowel: function (ch) {
       return !!VOWELS[String(ch || '').toUpperCase()];
     },
+
+    stripAccents: stripAccents,
+    normalizeForKeyboard: normalizeForKeyboard,
+    getRhymePartners: getRhymePartners,
+    getInitialSoundPartners: getInitialSoundPartners,
+    getSoundHuntPrompt: getSoundHuntPrompt,
 
     shuffle: shuffle,
 
