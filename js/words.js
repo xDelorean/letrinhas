@@ -321,6 +321,9 @@
     getRhymePartners: getRhymePartners,
     getInitialSoundPartners: getInitialSoundPartners,
     getSoundHuntPrompt: getSoundHuntPrompt,
+    isSoundHuntEligible: function (wordObj) {
+      return !!wordObj && (getRhymePartners(wordObj).length > 0 || getInitialSoundPartners(wordObj).length > 0);
+    },
 
     shuffle: shuffle,
 

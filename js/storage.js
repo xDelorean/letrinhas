@@ -7,10 +7,38 @@
   var LOCAL_ACTIVE_KEY = 'letrinhas_local_active_id';
   var TOKEN_KEY = 'letrinhas_session_token';
 
-  var AVATAR_IDS = [
+  var STARTER_AVATAR_IDS = [
     'gato', 'pato', 'sapo', 'coruja', 'tucano', 'zebra',
     'macaco', 'peixe', 'urso', 'lobo', 'foca', 'vaca'
   ];
+
+  var UNLOCKABLE_AVATARS = {
+    coelho: 5,
+    abelha: 10,
+    girafa: 15,
+    baleia: 20,
+    leao: 30,
+    tigre: 40,
+    jacare: 50,
+    tubarao: 60,
+    foguete: 70,
+    raposa: 80,
+    panda: 90,
+    unicornio: 100
+  };
+
+  var AVATAR_IDS = STARTER_AVATAR_IDS.concat(Object.keys(UNLOCKABLE_AVATARS));
+
+  var THEME_UNLOCKS = {
+    sol: 0,
+    floresta: 8,
+    oceano: 18,
+    doces: 32,
+    espaco: 50,
+    'arco-iris': 75
+  };
+
+  var VALID_THEMES = Object.keys(THEME_UNLOCKS);
 
   var mode = 'local';
   var sessionToken = null;
@@ -31,7 +59,8 @@
         soundEnabled: true,
         autoSpeak: false,
         selectedCategory: 'todos',
-        selectedLevel: 'todos'
+        selectedLevel: 'todos',
+        theme: 'sol'
       }
     };
   }
@@ -64,6 +93,10 @@
       var lvl = raw.settings.selectedLevel;
       if (lvl === 'todos' || lvl === '1' || lvl === '2' || lvl === '3') {
         base.settings.selectedLevel = lvl;
+      }
+      var th = raw.settings.theme;
+      if (typeof th === 'string' && VALID_THEMES.indexOf(th) !== -1) {
+        base.settings.theme = th;
       }
     }
 
@@ -175,10 +208,13 @@
   }
 
   function formatLocalProfileSummary(p) {
+    var theme = (p.data && p.data.settings && p.data.settings.theme) || 'sol';
+    if (VALID_THEMES.indexOf(theme) === -1) theme = 'sol';
     return {
       id: p.id,
       name: p.name,
       avatar: p.avatar,
+      theme: theme,
       hasPin: !!p.pin,
       unlockedCount: Object.keys((p.data && p.data.unlocked) || {}).length,
       updatedAt: p.updatedAt || ''
@@ -191,6 +227,7 @@
       id: p.id,
       name: p.name,
       avatar: p.avatar,
+      theme: p.theme || 'sol',
       hasPin: !!p.hasPin
     };
   }
@@ -305,13 +342,14 @@
       var store = loadLocalStore();
       var found = findLocalProfile(store, localId);
       if (found) {
+        activeData = normalize(found.data);
         activeProfile = {
           id: found.id,
           name: found.name,
           avatar: found.avatar,
+          theme: activeData.settings.theme || 'sol',
           hasPin: !!found.pin
         };
-        activeData = normalize(found.data);
       }
     }
     return { mode: mode, profile: activeProfile, data: activeData };
@@ -320,7 +358,11 @@
   // ---------------- PUBLIC API ----------------
 
   window.AppStorage = {
+    STARTER_AVATAR_IDS: STARTER_AVATAR_IDS,
+    UNLOCKABLE_AVATARS: UNLOCKABLE_AVATARS,
     AVATAR_IDS: AVATAR_IDS,
+    THEME_UNLOCKS: THEME_UNLOCKS,
+    VALID_THEMES: VALID_THEMES,
 
     getMode: function () {
       return mode;
@@ -384,7 +426,7 @@
 
     createProfile: function (opts) {
       var name = String(opts && opts.name || '').trim();
-      var avatar = (opts && opts.avatar) || AVATAR_IDS[0];
+      var avatar = (opts && opts.avatar) || STARTER_AVATAR_IDS[0];
       var pin = opts && opts.pin ? String(opts.pin) : '';
       var importLegacy = !!(opts && opts.importLegacy);
 
@@ -417,6 +459,9 @@
       if (!name || name.length > 24) {
         return Promise.reject(new Error('O nome precisa ter entre 1 e 24 letras.'));
       }
+      if (STARTER_AVATAR_IDS.indexOf(avatar) === -1) {
+        return Promise.reject(new Error('Escolha um bichinho válido.'));
+      }
       if (pin && !/^\d{4}$/.test(pin)) {
         return Promise.reject(new Error('O PIN precisa ter 4 números.'));
       }
@@ -439,8 +484,14 @@
 
       safeSessionSet(LOCAL_ACTIVE_KEY, newId);
       safeLocalSet(LOCAL_ACTIVE_KEY, newId);
-      activeProfile = { id: entry.id, name: entry.name, avatar: entry.avatar, hasPin: !!entry.pin };
       activeData = normalize(entry.data);
+      activeProfile = {
+        id: entry.id,
+        name: entry.name,
+        avatar: entry.avatar,
+        theme: activeData.settings.theme || 'sol',
+        hasPin: !!entry.pin
+      };
       return Promise.resolve({ profile: activeProfile, data: activeData });
     },
 
@@ -470,8 +521,14 @@
 
       safeSessionSet(LOCAL_ACTIVE_KEY, p.id);
       safeLocalSet(LOCAL_ACTIVE_KEY, p.id);
-      activeProfile = { id: p.id, name: p.name, avatar: p.avatar, hasPin: !!p.pin };
       activeData = normalize(p.data);
+      activeProfile = {
+        id: p.id,
+        name: p.name,
+        avatar: p.avatar,
+        theme: activeData.settings.theme || 'sol',
+        hasPin: !!p.pin
+      };
       return Promise.resolve({ profile: activeProfile, data: activeData });
     },
 
@@ -531,7 +588,15 @@
         }
         p.name = trimmed;
       }
-      if (opts.avatar && AVATAR_IDS.indexOf(opts.avatar) !== -1) {
+      if (opts.avatar !== undefined && opts.avatar !== null) {
+        if (AVATAR_IDS.indexOf(opts.avatar) === -1) {
+          return Promise.reject(new Error('Avatar inválido.'));
+        }
+        var reqAv = UNLOCKABLE_AVATARS[opts.avatar] || 0;
+        var unlockedCnt = Object.keys((p.data && p.data.unlocked) || {}).length;
+        if (reqAv > 0 && opts.avatar !== p.avatar && unlockedCnt < reqAv) {
+          return Promise.reject(new Error('Este bichinho desbloqueia com ' + reqAv + ' figurinhas no álbum!'));
+        }
         p.avatar = opts.avatar;
       }
       var changingPin = !!opts.removePin || (opts.pin !== undefined && opts.pin !== '');
@@ -550,7 +615,13 @@
       }
       p.updatedAt = new Date().toISOString();
       saveLocalStore(store);
-      activeProfile = { id: p.id, name: p.name, avatar: p.avatar, hasPin: !!p.pin };
+      activeProfile = {
+        id: p.id,
+        name: p.name,
+        avatar: p.avatar,
+        theme: (activeData && activeData.settings && activeData.settings.theme) || 'sol',
+        hasPin: !!p.pin
+      };
       return Promise.resolve(activeProfile);
     },
 
@@ -639,6 +710,18 @@
     },
 
     updateSetting: function (key, value) {
+      if (key === 'theme') {
+        if (typeof value !== 'string' || VALID_THEMES.indexOf(value) === -1) {
+          return activeData.settings;
+        }
+        var reqTheme = THEME_UNLOCKS[value] || 0;
+        if (reqTheme > 0 && value !== activeData.settings.theme && Object.keys(activeData.unlocked).length < reqTheme) {
+          return activeData.settings;
+        }
+        if (activeProfile) {
+          activeProfile.theme = value;
+        }
+      }
       activeData.settings[key] = value;
       if (mode === 'server' && readToken()) {
         var patch = {};

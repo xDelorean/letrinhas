@@ -64,7 +64,7 @@
 
   var SYLLABLE_MAP = {
     A: 'a',
-    'ÁR': 'ár',
+    'ÁR': 'ar',
     'ÃO': 'ão',
     BA: 'ba',
     BAR: 'bar',
@@ -82,7 +82,7 @@
     CHA: 'cha',
     CHU: 'chu',
     CO: 'cô',
-    CON: 'côn',
+    CON: 'com',
     CU: 'cu',
     DA: 'da',
     DO: 'dô',
@@ -132,7 +132,7 @@
     NU: 'nu',
     O: 'ô',
     'Ó': 'ó',
-    ON: 'ôn',
+    ON: 'om',
     PA: 'pa',
     'PÁS': 'pás',
     PE: 'pê',
@@ -237,7 +237,7 @@
     pedra: ['pé', 'dra'],
     estrela: ['ês', 'trê', 'la'],
     folha: ['fô', 'lha'],
-    onda: ['ôn', 'da'],
+    onda: ['om', 'da'],
     ilha: ['i', 'lha'],
     cacto: ['cac', 'to'],
 
@@ -255,7 +255,7 @@
     oculos: ['ó', 'cu', 'los'],
     torre: ['tôr', 're'],
     chuva: ['chu', 'va'],
-    arvore: ['ár', 'vo', 're'],
+    arvore: ['ar', 'vo', 're'],
     ninho: ['ni', 'nho'],
     terra: ['tér', 'ra'],
 
@@ -292,7 +292,7 @@
     lago: ['la', 'go'],
     praia: ['prai', 'a'],
     vulcao: ['vul', 'cão'],
-    concha: ['côn', 'cha'],
+    concha: ['com', 'cha'],
     pinha: ['pi', 'nha'],
     poco: ['pô', 'so']
   };
@@ -409,6 +409,18 @@
       playTone(ctx, 659.25, 0.09, 0.12, 'triangle', 0.22);
       playTone(ctx, 783.99, 0.18, 0.13, 'triangle', 0.24);
       playTone(ctx, 1046.5, 0.27, 0.30, 'sine', 0.24);
+    } else if (name === 'masterWord') {
+      playTone(ctx, 523.25, 0, 0.11, 'triangle', 0.22);
+      playTone(ctx, 659.25, 0.08, 0.11, 'triangle', 0.22);
+      playTone(ctx, 783.99, 0.16, 0.11, 'triangle', 0.24);
+      playTone(ctx, 1046.5, 0.24, 0.16, 'triangle', 0.25);
+      playTone(ctx, 1318.51, 0.36, 0.18, 'sine', 0.20);
+      playTone(ctx, 1567.98, 0.46, 0.36, 'sine', 0.22);
+      playTone(ctx, 1046.5, 0.46, 0.36, 'triangle', 0.12);
+    } else if (name === 'medal') {
+      playTone(ctx, 880.0, 0, 0.10, 'sine', 0.18);
+      playTone(ctx, 1174.66, 0.08, 0.14, 'sine', 0.18);
+      playTone(ctx, 1567.98, 0.16, 0.24, 'sine', 0.16);
     } else if (name === 'roundComplete') {
       playTone(ctx, 523.25, 0, 0.11, 'triangle', 0.22);
       playTone(ctx, 659.25, 0.09, 0.11, 'triangle', 0.22);
@@ -528,7 +540,7 @@
   // Estimativa folgada da duração de uma fala curta, usada só como rede de
   // segurança para navegadores que não disparam onend.
   function estimateSpeechMs(text, rate) {
-    return Math.round(1200 + (String(text).length * 160) / (rate || 1));
+    return Math.round(1800 + (String(text).length * 180) / (rate || 1));
   }
 
   /**

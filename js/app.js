@@ -77,13 +77,22 @@
     wordSolved: false,
     solvedAt: 0,
     newlyUnlockedInWord: false,
+    wordJustMastered: false,
+    newMedalsInWord: [],
+    newRewardsInWord: [],
+    roundMasteredWords: [],
+    roundNewMedals: [],
+    roundNewRewards: [],
     hintLevel: 0,
     activeDragCleanup: null,
     activeTapTile: null,
     keyBuffer: '',
     keyBufferTimer: null,
+    albumTab: 'stickers',
     albumCategory: 'todos',
     albumLevel: 'todos',
+    albumStatus: 'todos',
+    albumPendingMode: 'todos',
     confirmReset: false,
     roundPuzzle: null,
     profiles: [],
@@ -106,6 +115,11 @@
   function applyBodySettings(settings) {
     document.body.classList.toggle('show-vowel-colors', !!settings.vowelColors);
     document.body.classList.toggle('is-lowercase', !!settings.lowercase);
+    var hasProfile = window.AppStorage && window.AppStorage.getActiveProfile();
+    var themeId = (hasProfile && state.screen !== 'profiles' && state.screen !== 'loading' && settings && settings.theme)
+      ? settings.theme
+      : 'sol';
+    document.documentElement.setAttribute('data-theme', themeId);
   }
 
   function clearKeyBuffer() {
@@ -194,20 +208,25 @@
       var catOk = categoryId === 'todos' || w.category === categoryId;
       var lvlOk = !levelId || levelId === 'todos' || String(w.level) === String(levelId);
       var sylOk = (modeId !== 'build-syllables' && modeId !== 'missing-syllable') || w.syllables.length >= 2;
-      var soundOk = modeId !== 'sound-hunt' || !!window.AppWordHelpers.getSoundHuntPrompt(w);
+      var soundOk = modeId !== 'sound-hunt' || window.AppWordHelpers.isSoundHuntEligible(w);
       return catOk && lvlOk && sylOk && soundOk;
     });
     return pool;
   }
 
-  function pickRoundWords(modeId, categoryId, levelId) {
+  function pickRoundWords(modeId, categoryId, levelId, focusWordId) {
     var data = window.AppStorage.load();
     var pool = getPoolForMode(modeId, categoryId, levelId);
 
+    var focusObj = null;
     var unlearned = [];
     var learned = [];
     for (var i = 0; i < pool.length; i++) {
       var w = pool[i];
+      if (focusWordId && w.id === focusWordId) {
+        focusObj = w;
+        continue;
+      }
       var entry = data.unlocked[w.id];
       if (!entry || entry.modes.indexOf(modeId) === -1) {
         unlearned.push(w);
@@ -228,19 +247,32 @@
     }
 
     var combined = orderedUnlearned.concat(window.AppWordHelpers.shuffle(learned));
+    if (focusObj) {
+      combined = [focusObj].concat(combined);
+    }
     return combined.slice(0, Math.min(5, combined.length));
   }
 
-  function startMode(modeId) {
+  function startMode(modeId, opts) {
     var data = window.AppStorage.load();
-    var words = pickRoundWords(modeId, data.settings.selectedCategory, data.settings.selectedLevel);
+    var cat = (opts && opts.category) || data.settings.selectedCategory;
+    var lvl = (opts && opts.level) || data.settings.selectedLevel;
+    var focusWordId = opts && opts.focusWordId ? opts.focusWordId : null;
+    var words = pickRoundWords(modeId, cat, lvl, focusWordId);
+    if (words.length === 0 && (cat !== 'todos' || lvl !== 'todos')) {
+      words = pickRoundWords(modeId, 'todos', 'todos', focusWordId);
+    }
     if (words.length === 0) return;
 
+    state.modal = null;
     state.screen = 'game';
     state.mode = modeId;
     state.roundWords = words;
     state.currentIndex = 0;
     state.roundScore = 0;
+    state.roundMasteredWords = [];
+    state.roundNewMedals = [];
+    state.roundNewRewards = [];
     state.confirmReset = false;
     prepareCurrentWord();
     render();
@@ -251,6 +283,9 @@
     var data = window.AppStorage.load();
     state.wordSolved = false;
     state.newlyUnlockedInWord = false;
+    state.wordJustMastered = false;
+    state.newMedalsInWord = [];
+    state.newRewardsInWord = [];
     state.hintLevel = 0;
 
     if (state.mode === 'missing-letter') {
@@ -437,8 +472,11 @@
   function enterProfileMenu() {
     state.modal = null;
     state.screen = 'menu';
+    state.albumTab = 'stickers';
     state.albumCategory = 'todos';
     state.albumLevel = 'todos';
+    state.albumStatus = 'todos';
+    state.albumPendingMode = 'todos';
     state.confirmReset = false;
     state.profilesError = '';
     render();
@@ -453,8 +491,9 @@
       var lockBadge = p.hasPin
         ? '<span class="profile-lock-badge" title="Protegido com PIN">' + window.AppIcons.lock + '</span>'
         : '';
+      var pTheme = escapeHtml(p.theme || 'sol');
       return (
-        '<button type="button" class="profile-card" data-profile-id="' + escapeHtml(p.id) + '">' +
+        '<button type="button" class="profile-card" data-profile-id="' + escapeHtml(p.id) + '" data-profile-theme="' + pTheme + '">' +
           lockBadge +
           '<div class="profile-card-avatar">' + avatarSvg + '</div>' +
           '<div class="profile-card-name">' + escapeHtml(p.name) + '</div>' +
@@ -556,6 +595,8 @@
   function renderMenu(data) {
     var totalWords = window.AppWords.length;
     var unlockedCount = Object.keys(data.unlocked).length;
+    var allMedals = window.AppEngagement.getMedals(data.unlocked);
+    var earnedMedalsCount = allMedals.filter(function (m) { return m.earned; }).length;
     var selectedCat = data.settings.selectedCategory || 'todos';
     var selectedLevel = data.settings.selectedLevel || 'todos';
     var activeProfile = window.AppStorage.getActiveProfile();
@@ -628,6 +669,10 @@
               window.AppIcons.star +
               '<span><strong>' + unlockedCount + '</strong> / ' + totalWords + ' FIGURINHAS</span>' +
             '</div>' +
+            '<button type="button" class="medal-pill" id="open-medals-btn" title="Ver medalhas e conquistas">' +
+              window.AppIcons.medal +
+              '<span><strong>' + earnedMedalsCount + '</strong> / ' + allMedals.length + '</span>' +
+            '</button>' +
             '<button type="button" class="album-btn" id="open-album-btn">' +
               window.AppIcons.album +
               '<span>MEU ÁLBUM</span>' +
@@ -687,9 +732,22 @@
       window.AppAudio.stop();
       window.AppAudio.playEffect('tap');
       state.screen = 'album';
+      state.albumTab = 'stickers';
       state.confirmReset = false;
       render();
     });
+
+    var medalsBtn = document.getElementById('open-medals-btn');
+    if (medalsBtn) {
+      medalsBtn.addEventListener('click', function () {
+        window.AppAudio.stop();
+        window.AppAudio.playEffect('tap');
+        state.screen = 'album';
+        state.albumTab = 'medals';
+        state.confirmReset = false;
+        render();
+      });
+    }
 
     var catButtons = appEl.querySelectorAll('.cat-chip[data-cat]');
     for (var i = 0; i < catButtons.length; i++) {
@@ -1021,15 +1079,28 @@
     }
     var isLast = state.currentIndex >= state.roundWords.length - 1;
     var nextLabel = isLast ? 'VER RESULTADO →' : 'PRÓXIMA PALAVRA →';
-    var badge = state.newlyUnlockedInWord
-      ? '<span class="new-sticker-badge">⭐ NOVA FIGURINHA NO ÁLBUM!</span>'
-      : '';
+    var badges = [];
+    if (state.newlyUnlockedInWord) {
+      badges.push('<span class="new-sticker-badge">⭐ NOVA FIGURINHA NO ÁLBUM!</span>');
+    }
+    if (state.wordJustMastered) {
+      badges.push('<span class="mastered-badge">🏆 PALAVRA COMPLETA! Todos os modos!</span>');
+    }
+    for (var m = 0; m < state.newMedalsInWord.length; m++) {
+      var medal = state.newMedalsInWord[m];
+      badges.push('<span class="medal-earned-badge">🏅 MEDALHA: ' + escapeHtml(medal.title) + '</span>');
+    }
+    for (var r = 0; r < state.newRewardsInWord.length; r++) {
+      var rw = state.newRewardsInWord[r];
+      var prefix = rw.kind === 'theme' ? '🎨 NOVO TEMA: ' : '🐾 NOVO AVATAR: ';
+      badges.push('<span class="reward-unlocked-badge">' + prefix + escapeHtml(rw.label) + '</span>');
+    }
 
     return (
       '<div class="celebration-bar">' +
         '<div class="celebration-text">' +
           '<span class="muito-bem">MUITO BEM!</span>' +
-          badge +
+          (badges.length > 0 ? '<div class="celebration-badges">' + badges.join('') + '</div>' : '') +
         '</div>' +
         '<button type="button" class="next-btn" id="next-word-btn">' + nextLabel + '</button>' +
       '</div>'
@@ -1123,39 +1194,6 @@
     return (
       renderPictureCard(wordObj, catInfo) +
       '<div class="slots-row" id="slots-row">' + slotsHtml + '</div>' +
-      renderCelebrationBanner() +
-      '<div class="tray-row" id="tray-row">' + trayHtml + '</div>'
-    );
-  }
-
-  function buildMissingSyllableHtml(wordObj, catInfo) {
-    var p = state.roundPuzzle;
-    var slotsHtml = p.syllables.map(function (syl, idx) {
-      if (idx !== p.missingIdx) {
-        return (
-          '<div class="word-slot slot-syllable slot-filled slot-locked syl-tint-' + (idx % 3) + '">' +
-            '<span class="case-sensitive">' + escapeHtml(syl) + '</span>' +
-          '</div>'
-        );
-      }
-      return (
-        '<div class="word-slot slot-syllable syl-tint-' + (idx % 3) + '" data-slot-index="' + idx + '" data-expected="' + escapeHtml(syl) + '">' +
-          '<span class="slot-ghost-hint case-sensitive" aria-hidden="true"></span>' +
-        '</div>'
-      );
-    }).join('');
-
-    var trayHtml = p.options.map(function (syl, idx) {
-      return (
-        '<button type="button" class="tray-tile tile-syllable" data-value="' + escapeHtml(syl) + '" data-tile-idx="' + idx + '">' +
-          '<span class="case-sensitive">' + escapeHtml(syl) + '</span>' +
-        '</button>'
-      );
-    }).join('');
-
-    return (
-      renderPictureCard(wordObj, catInfo) +
-      '<div class="slots-row slots-row-syllables" id="slots-row">' + slotsHtml + '</div>' +
       renderCelebrationBanner() +
       '<div class="tray-row" id="tray-row">' + trayHtml + '</div>'
     );
@@ -1445,11 +1483,46 @@
     }
   }
 
+  function pushUniqueByKey(arr, item, keyFn) {
+    var key = keyFn(item);
+    for (var i = 0; i < arr.length; i++) {
+      if (keyFn(arr[i]) === key) return;
+    }
+    arr.push(item);
+  }
+
   function onWordSolved(wordObj, burstOriginEl) {
     state.wordSolved = true;
     state.solvedAt = Date.now();
     state.roundScore += 1;
+
+    var prevData = window.AppStorage.load();
+    var snap = window.AppEngagement.snapshotProgress(prevData.unlocked, wordObj);
     state.newlyUnlockedInWord = window.AppStorage.unlockWord(wordObj.id, state.mode);
+    var nextData = window.AppStorage.load();
+    var diff = window.AppEngagement.diffAfterUnlock(snap, nextData.unlocked, wordObj);
+
+    state.wordJustMastered = diff.wordJustMastered;
+    state.newMedalsInWord = diff.newMedals;
+    var newRewards = [];
+    for (var a = 0; a < diff.newAvatars.length; a++) {
+      newRewards.push({ kind: 'avatar', id: diff.newAvatars[a].id, label: diff.newAvatars[a].label });
+    }
+    for (var t = 0; t < diff.newThemes.length; t++) {
+      newRewards.push({ kind: 'theme', id: diff.newThemes[t].id, label: diff.newThemes[t].label });
+    }
+    state.newRewardsInWord = newRewards;
+
+    if (diff.wordJustMastered) {
+      var canonical = window.AppEngagement.findWord(wordObj.id) || wordObj;
+      pushUniqueByKey(state.roundMasteredWords, canonical, function (x) { return x.id; });
+    }
+    for (var m = 0; m < diff.newMedals.length; m++) {
+      pushUniqueByKey(state.roundNewMedals, diff.newMedals[m], function (x) { return x.id; });
+    }
+    for (var r = 0; r < newRewards.length; r++) {
+      pushUniqueByKey(state.roundNewRewards, newRewards[r], function (x) { return x.kind + ':' + x.id; });
+    }
 
     var hintBtn = document.getElementById('hint-btn');
     if (hintBtn) hintBtn.disabled = true;
@@ -1515,9 +1588,21 @@
       }
     }
 
+    var hasSpecialCelebration = state.wordJustMastered || state.newMedalsInWord.length > 0 || state.newRewardsInWord.length > 0;
     window.AppConfetti.burst(burstOriginEl);
+    if (state.wordJustMastered) {
+      window.setTimeout(function () {
+        if (state.screen === 'game' && state.wordSolved && state.roundWords[state.currentIndex] === wordObj) {
+          window.AppConfetti.burst(burstOriginEl, {
+            count: 44,
+            colors: ['#FACC15', '#F59E0B', '#FDE047', '#FB7185', '#38BDF8', '#4ADE80'],
+            starsOnly: true
+          });
+        }
+      }, 180);
+    }
     window.AppAudio.stop();
-    window.AppAudio.playEffect('celebrate');
+    window.AppAudio.playEffect(hasSpecialCelebration ? 'masterWord' : 'celebrate');
     window.setTimeout(function () {
       if (state.screen === 'game' && state.wordSolved && state.roundWords[state.currentIndex] === wordObj) {
         if (state.mode === 'mini-phrases') {
@@ -1620,6 +1705,27 @@
       );
     }).join('');
 
+    var achievementsHtml = '';
+    var hasAchievements = state.roundMasteredWords.length > 0 || state.roundNewMedals.length > 0 || state.roundNewRewards.length > 0;
+    if (hasAchievements) {
+      var chips = [];
+      for (var mw = 0; mw < state.roundMasteredWords.length; mw++) {
+        chips.push('<span class="round-achievement-chip is-mastered">🏆 Palavra completa: <strong class="case-sensitive">' + escapeHtml(state.roundMasteredWords[mw].word) + '</strong></span>');
+      }
+      for (var nm = 0; nm < state.roundNewMedals.length; nm++) {
+        chips.push('<span class="round-achievement-chip is-medal">' + escapeHtml(state.roundNewMedals[nm].emojiOrIcon) + ' Medalha: <strong>' + escapeHtml(state.roundNewMedals[nm].title) + '</strong></span>');
+      }
+      for (var nr = 0; nr < state.roundNewRewards.length; nr++) {
+        var rItem = state.roundNewRewards[nr];
+        chips.push('<span class="round-achievement-chip is-reward">' + (rItem.kind === 'theme' ? '🎨 Tema: ' : '🐾 Avatar: ') + '<strong>' + escapeHtml(rItem.label) + '</strong></span>');
+      }
+      achievementsHtml =
+        '<div class="round-achievements">' +
+          '<div class="round-achievements-title">CONQUISTAS DESTA RODADA</div>' +
+          '<div class="round-achievements-list">' + chips.join('') + '</div>' +
+        '</div>';
+    }
+
     appEl.innerHTML =
       '<div class="page-shell complete-shell">' +
         '<div class="complete-card">' +
@@ -1627,6 +1733,7 @@
           '<h2 class="complete-title">PARABÉNS!</h2>' +
           '<p class="complete-sub">Você completou <strong>' + state.roundWords.length + '</strong> palavras no modo <strong>' + escapeHtml(modeInfo.title) + '</strong>!</p>' +
           '<div class="summary-gallery">' + galleryHtml + '</div>' +
+          achievementsHtml +
           '<div class="complete-actions">' +
             '<button type="button" class="primary-big-btn" id="play-again-btn">JOGAR DE NOVO</button>' +
             '<button type="button" class="secondary-big-btn" id="complete-menu-btn">VOLTAR AO MENU</button>' +
@@ -1649,15 +1756,13 @@
       window.AppAudio.stop();
       window.AppAudio.playEffect('tap');
       state.screen = 'album';
+      state.albumTab = 'stickers';
       render();
     });
   }
 
-  function renderAlbum(data) {
+  function renderAlbumStickersTab(data, unlockedCount) {
     var total = window.AppWords.length;
-    var unlockedCount = Object.keys(data.unlocked).length;
-    var pct = Math.round((unlockedCount / total) * 100);
-
     var catChipsHtml = window.AppCategories.map(function (cat) {
       var active = cat.id === state.albumCategory ? ' is-active' : '';
       return (
@@ -1678,36 +1783,98 @@
       );
     }).join('');
 
+    var statusFilters = [
+      { id: 'todos', label: 'TODAS', color: '#5C6BC0', bg: '#EEF0FF' },
+      { id: 'unlocked', label: 'DESBLOQUEADAS', color: '#0369A1', bg: '#E0F2FE' },
+      { id: 'in-progress', label: 'FALTAM MODOS', color: '#D97706', bg: '#FEF3C7' },
+      { id: 'mastered', label: 'COMPLETAS ★', color: '#15803D', bg: '#DCFCE7' },
+      { id: 'locked', label: 'BLOQUEADAS', color: '#64748B', bg: '#F1F5F9' }
+    ];
+    var statusChipsHtml = statusFilters.map(function (st) {
+      var active = st.id === state.albumStatus ? ' is-active' : '';
+      return (
+        '<button type="button" class="cat-chip' + active + '" data-album-status="' + st.id + '" ' +
+        'style="--chip-color:' + st.color + '; --chip-bg:' + st.bg + '">' +
+        escapeHtml(st.label) +
+        '</button>'
+      );
+    }).join('');
+
+    var pendingChipsHtml =
+      '<button type="button" class="cat-chip' + (state.albumPendingMode === 'todos' ? ' is-active' : '') + '" data-album-pending-mode="todos" ' +
+      'style="--chip-color:#5C6BC0; --chip-bg:#EEF0FF">TODOS</button>' +
+      window.AppEngagement.MODE_DEFS.map(function (m) {
+        var active = m.id === state.albumPendingMode ? ' is-active' : '';
+        return (
+          '<button type="button" class="cat-chip' + active + '" data-album-pending-mode="' + m.id + '" ' +
+          'style="--chip-color:' + m.color + '; --chip-bg:' + m.bg + '">' +
+          escapeHtml(m.shortLabel.toUpperCase()) +
+          '</button>'
+        );
+      }).join('');
+
     var filteredWords = window.AppWords.filter(function (w) {
       var catOk = state.albumCategory === 'todos' || w.category === state.albumCategory;
       var lvlOk = state.albumLevel === 'todos' || String(w.level) === String(state.albumLevel);
-      return catOk && lvlOk;
+      if (!catOk || !lvlOk) return false;
+
+      var prog = window.AppEngagement.getWordModeProgress(w, data.unlocked);
+      if (state.albumStatus === 'unlocked' && !prog.isUnlocked) return false;
+      if (state.albumStatus === 'in-progress' && (!prog.isUnlocked || prog.isMastered)) return false;
+      if (state.albumStatus === 'mastered' && !prog.isMastered) return false;
+      if (state.albumStatus === 'locked' && prog.isUnlocked) return false;
+
+      if (state.albumPendingMode !== 'todos') {
+        if (prog.pendingModes.indexOf(state.albumPendingMode) === -1) return false;
+      }
+      return true;
     });
 
+    var pendingBarHtml = '';
+    if (state.albumPendingMode !== 'todos') {
+      var pModeMeta = window.AppEngagement.getModeMeta(state.albumPendingMode);
+      pendingBarHtml =
+        '<div class="album-pending-bar">' +
+          '<span>Faltam <strong>' + filteredWords.length + '</strong> palavra' + (filteredWords.length === 1 ? '' : 's') +
+          ' no modo <strong>' + escapeHtml(pModeMeta.label) + '</strong></span>' +
+          (filteredWords.length > 0
+            ? '<button type="button" class="pending-practice-btn" id="practice-pending-mode-btn">PRATICAR ESTE MODO →</button>'
+            : '') +
+        '</div>';
+    }
+
     var cardsHtml = filteredWords.map(function (w) {
-      var entry = data.unlocked[w.id];
-      var unlocked = !!entry;
+      var prog = window.AppEngagement.getWordModeProgress(w, data.unlocked);
       var syllablesLabel = w.syllables.join(' • ');
-      var starsCount = unlocked ? entry.modes.length : 0;
       var lvlInfo = getLevelInfo(w.level);
       var levelBadge = '<span class="sticker-level-badge" style="color:' + lvlInfo.color + '; background:' + lvlInfo.bg + '">N' + w.level + '</span>';
-      var starsHtml = '';
-      if (unlocked) {
-        for (var s = 0; s < starsCount; s++) {
-          starsHtml += '<span class="mini-star" title="Modo concluído">★</span>';
-        }
-      }
 
-      if (unlocked) {
+      if (prog.isUnlocked) {
+        var starsHtml = '';
+        for (var s = 0; s < prog.totalCount; s++) {
+          if (s < prog.doneCount) {
+            starsHtml += '<span class="mini-star" title="Modo concluído">★</span>';
+          } else {
+            starsHtml += '<span class="mini-star is-empty" title="Modo pendente">☆</span>';
+          }
+        }
+        var crownBadge = prog.isMastered
+          ? '<span class="sticker-crown-badge" title="Todos os modos concluídos!">' + window.AppIcons.crown + '<span>COMPLETA!</span></span>'
+          : '';
+        var detailLabel = prog.isMastered
+          ? '🏆 Completa'
+          : (prog.doneCount + '/' + prog.totalCount + ' modos');
         return (
-          '<button type="button" class="sticker-card is-unlocked" data-sticker-id="' + w.id + '" title="Clique para ouvir">' +
+          '<div class="sticker-card is-unlocked' + (prog.isMastered ? ' is-mastered' : '') + '" data-sticker-id="' + w.id + '" role="button" tabindex="0" title="Clique para ouvir">' +
             levelBadge +
+            crownBadge +
             '<span class="sticker-audio-badge" aria-hidden="true">' + window.AppIcons.speaker + '</span>' +
             '<div class="sticker-art">' + window.AppIllustrations[w.id] + '</div>' +
             '<div class="sticker-word case-sensitive">' + escapeHtml(w.word) + '</div>' +
             '<div class="sticker-syllables case-sensitive">' + escapeHtml(syllablesLabel) + '</div>' +
             '<div class="sticker-stars">' + starsHtml + '</div>' +
-          '</button>'
+            '<button type="button" class="sticker-detail-trigger" data-detail-id="' + w.id + '" title="Ver modos desta figurinha">' + detailLabel + '</button>' +
+          '</div>'
         );
       }
 
@@ -1721,9 +1888,189 @@
       );
     }).join('');
 
+    var gridOrEmptyHtml = filteredWords.length > 0
+      ? '<main class="album-grid">' + cardsHtml + '</main>'
+      : '<div class="album-empty-state">' +
+          '<p>Nenhuma figurinha encontrada com estes filtros.</p>' +
+          '<button type="button" class="secondary-big-btn" id="album-clear-filters-btn">LIMPAR FILTROS</button>' +
+        '</div>';
+
     var resetLabel = state.confirmReset
       ? 'CLIQUE DE NOVO PARA CONFIRMAR'
       : 'RECOMEÇAR ÁLBUM';
+
+    return (
+      '<section class="category-bar">' +
+        '<span class="bar-label">TEMA:</span>' +
+        '<div class="cat-chips">' + catChipsHtml + '</div>' +
+      '</section>' +
+      '<section class="category-bar level-bar">' +
+        '<span class="bar-label">NÍVEL:</span>' +
+        '<div class="cat-chips">' + levelChipsHtml + '</div>' +
+      '</section>' +
+      '<section class="category-bar">' +
+        '<span class="bar-label">ESTRELAS:</span>' +
+        '<div class="cat-chips">' + statusChipsHtml + '</div>' +
+      '</section>' +
+      '<section class="category-bar">' +
+        '<span class="bar-label">PENDENTE EM:</span>' +
+        '<div class="cat-chips">' + pendingChipsHtml + '</div>' +
+      '</section>' +
+      pendingBarHtml +
+      gridOrEmptyHtml +
+      '<footer class="album-footer">' +
+        '<button type="button" class="edit-profile-btn" id="edit-profile-btn">' +
+          window.AppIcons.edit +
+          '<span>EDITAR PERFIL</span>' +
+        '</button>' +
+        '<button type="button" class="reset-btn' + (state.confirmReset ? ' is-confirm' : '') + '" id="reset-album-btn">' +
+          resetLabel +
+        '</button>' +
+      '</footer>'
+    );
+  }
+
+  function renderAlbumMedalsTab(data) {
+    var medals = window.AppEngagement.getMedals(data.unlocked);
+    var earnedCount = medals.filter(function (m) { return m.earned; }).length;
+    var pct = Math.round((earnedCount / medals.length) * 100);
+
+    var groupsHtml = window.AppEngagement.MEDAL_GROUPS.map(function (grp) {
+      var items = medals.filter(function (m) { return m.group === grp.id; });
+      var cards = items.map(function (m) {
+        var cls = 'medal-card' + (m.earned ? ' is-earned' : ' is-locked');
+        var statusLine = m.earned
+          ? '<span class="medal-earned-tag">CONQUISTADA ✓</span>'
+          : '<div class="medal-progress-wrap">' +
+              '<div class="medal-progress-bar"><div class="medal-progress-fill" style="width:' + m.pct + '%; background:' + m.color + '"></div></div>' +
+              '<span class="medal-progress-text">' + m.current + ' / ' + m.target + '</span>' +
+            '</div>';
+        return (
+          '<button type="button" class="' + cls + '" data-medal-id="' + m.id + '" style="--medal-color:' + m.color + '; --medal-bg:' + m.bg + '">' +
+            '<div class="medal-emblem">' + m.emojiOrIcon + '</div>' +
+            '<div class="medal-info">' +
+              '<div class="medal-title">' + escapeHtml(m.title) + '</div>' +
+              '<div class="medal-desc">' + escapeHtml(m.description) + '</div>' +
+              statusLine +
+            '</div>' +
+          '</button>'
+        );
+      }).join('');
+
+      return (
+        '<section class="medal-group">' +
+          '<h3 class="medal-group-title">' + escapeHtml(grp.label) + '</h3>' +
+          '<div class="medals-grid">' + cards + '</div>' +
+        '</section>'
+      );
+    }).join('');
+
+    return (
+      '<div class="medals-summary">' +
+        '<div class="medals-summary-icon">' + window.AppIcons.medal + '</div>' +
+        '<div class="medals-summary-text">' +
+          '<strong>' + earnedCount + ' de ' + medals.length + ' medalhas conquistadas (' + pct + '%)</strong>' +
+          '<span>Cada figurinha e cada modo aproximam você de novas medalhas!</span>' +
+        '</div>' +
+      '</div>' +
+      groupsHtml
+    );
+  }
+
+  function renderAlbumCustomizeTab(data) {
+    var prof = window.AppStorage.getActiveProfile() || { avatar: 'gato', theme: 'sol' };
+    var unlockedCount = Object.keys(data.unlocked).length;
+    var activeTheme = (data.settings && data.settings.theme) || 'sol';
+
+    var themesHtml = window.AppEngagement.THEMES.map(function (th) {
+      var unlocked = unlockedCount >= th.required;
+      var isActive = activeTheme === th.id;
+      var cls = 'theme-card' + (isActive ? ' is-active' : '') + (unlocked ? '' : ' is-locked');
+      var remaining = Math.max(0, th.required - unlockedCount);
+      var statusText = isActive
+        ? 'EM USO ✓'
+        : (unlocked ? 'TOCAR PARA USAR' : ('🔒 Faltam ' + remaining + ' figurinha' + (remaining === 1 ? '' : 's')));
+
+      return (
+        '<button type="button" class="' + cls + '" data-theme-id="' + th.id + '"' + (unlocked ? '' : ' disabled') + '>' +
+          '<div class="theme-swatches">' +
+            '<span class="theme-swatch" style="background:' + th.swatches[0] + '"></span>' +
+            '<span class="theme-swatch" style="background:' + th.swatches[1] + '"></span>' +
+            '<span class="theme-swatch" style="background:' + th.swatches[2] + '"></span>' +
+          '</div>' +
+          '<div class="theme-card-name">' + escapeHtml(th.label) + '</div>' +
+          '<div class="theme-card-sub">' + escapeHtml(th.subtitle) + '</div>' +
+          '<span class="theme-card-status">' + statusText + '</span>' +
+        '</button>'
+      );
+    }).join('');
+
+    var avatarsHtml = window.AppEngagement.ALL_AVATARS.map(function (av) {
+      var unlocked = unlockedCount >= av.required;
+      var isActive = prof.avatar === av.id;
+      var cls = 'avatar-unlock-card' + (isActive ? ' is-active' : '') + (unlocked ? '' : ' is-locked');
+      var tag = isActive
+        ? '<span class="avatar-unlock-tag is-active">EM USO ✓</span>'
+        : (unlocked
+            ? '<span class="avatar-unlock-tag">LIBERADO</span>'
+            : '<span class="avatar-unlock-tag is-locked">🔒 ' + av.required + ' ★</span>');
+
+      return (
+        '<button type="button" class="' + cls + '" data-customize-avatar="' + av.id + '"' + (unlocked ? '' : ' disabled') + '>' +
+          '<div class="avatar-unlock-art">' + (window.AppIllustrations[av.id] || '') + '</div>' +
+          '<div class="avatar-unlock-name">' + escapeHtml(av.label) + '</div>' +
+          tag +
+        '</button>'
+      );
+    }).join('');
+
+    return (
+      '<section class="customize-section">' +
+        '<div class="customize-header">' +
+          '<div>' +
+            '<h3 class="customize-title">🎨 TEMAS VISUAIS DO PERFIL</h3>' +
+            '<p class="customize-sub">Mude as cores do jogo desbloqueando novas figurinhas no álbum!</p>' +
+          '</div>' +
+        '</div>' +
+        '<div class="themes-grid">' + themesHtml + '</div>' +
+      '</section>' +
+      '<section class="customize-section">' +
+        '<div class="customize-header">' +
+          '<div>' +
+            '<h3 class="customize-title">🐾 BICHINHOS DESBLOQUEÁVEIS</h3>' +
+            '<p class="customize-sub">Você já tem <strong>' + unlockedCount + '</strong> figurinhas. Colecione mais para liberar todos os 24 bichinhos!</p>' +
+          '</div>' +
+        '</div>' +
+        '<div class="avatar-unlock-grid">' + avatarsHtml + '</div>' +
+      '</section>' +
+      '<footer class="album-footer">' +
+        '<button type="button" class="edit-profile-btn" id="edit-profile-btn">' +
+          window.AppIcons.edit +
+          '<span>EDITAR NOME E PIN</span>' +
+        '</button>' +
+      '</footer>'
+    );
+  }
+
+  function renderAlbum(data) {
+    var total = window.AppWords.length;
+    var unlockedCount = Object.keys(data.unlocked).length;
+    var masteredCount = window.AppEngagement.getMasteredWordCount(data.unlocked);
+    var medals = window.AppEngagement.getMedals(data.unlocked);
+    var earnedMedalsCount = medals.filter(function (m) { return m.earned; }).length;
+    var unlockedAvatarsCount = window.AppEngagement.ALL_AVATARS.filter(function (a) {
+      return unlockedCount >= a.required;
+    }).length;
+    var pct = Math.round((unlockedCount / total) * 100);
+
+    var tabContentHtml = '';
+    if (state.albumTab === 'medals') {
+      tabContentHtml = renderAlbumMedalsTab(data);
+    } else if (state.albumTab === 'customize') {
+      tabContentHtml = renderAlbumCustomizeTab(data);
+    } else {
+      tabContentHtml = renderAlbumStickersTab(data, unlockedCount);
+    }
 
     appEl.innerHTML =
       '<div class="page-shell album-shell">' +
@@ -1743,30 +2090,29 @@
 
         '<div class="album-progress-wrap">' +
           '<div class="album-progress-bar"><div class="album-progress-fill" style="width:' + pct + '%"></div></div>' +
-          '<span class="album-progress-text">' + unlockedCount + ' de ' + total + ' figurinhas (' + pct + '%)</span>' +
+          '<div class="album-stats-pills">' +
+            '<span class="album-progress-text">' + unlockedCount + ' de ' + total + ' figurinhas (' + pct + '%)</span>' +
+            '<span class="album-stat-chip">🏆 ' + masteredCount + ' completas</span>' +
+            '<span class="album-stat-chip">🏅 ' + earnedMedalsCount + '/' + medals.length + ' medalhas</span>' +
+          '</div>' +
         '</div>' +
 
-        '<section class="category-bar">' +
-          '<span class="bar-label">FILTRO:</span>' +
-          '<div class="cat-chips">' + catChipsHtml + '</div>' +
-        '</section>' +
-
-        '<section class="category-bar level-bar">' +
-          '<span class="bar-label">NÍVEL:</span>' +
-          '<div class="cat-chips">' + levelChipsHtml + '</div>' +
-        '</section>' +
-
-        '<main class="album-grid">' + cardsHtml + '</main>' +
-
-        '<footer class="album-footer">' +
-          '<button type="button" class="edit-profile-btn" id="edit-profile-btn">' +
-            window.AppIcons.edit +
-            '<span>EDITAR PERFIL</span>' +
+        '<nav class="album-tabs" aria-label="Seções do álbum">' +
+          '<button type="button" class="album-tab' + (state.albumTab === 'stickers' ? ' is-active' : '') + '" data-album-tab="stickers">' +
+            window.AppIcons.album +
+            '<span>FIGURINHAS (' + unlockedCount + '/' + total + ')</span>' +
           '</button>' +
-          '<button type="button" class="reset-btn' + (state.confirmReset ? ' is-confirm' : '') + '" id="reset-album-btn">' +
-            resetLabel +
+          '<button type="button" class="album-tab' + (state.albumTab === 'medals' ? ' is-active' : '') + '" data-album-tab="medals">' +
+            window.AppIcons.medal +
+            '<span>MEDALHAS (' + earnedMedalsCount + '/' + medals.length + ')</span>' +
           '</button>' +
-        '</footer>' +
+          '<button type="button" class="album-tab' + (state.albumTab === 'customize' ? ' is-active' : '') + '" data-album-tab="customize">' +
+            window.AppIcons.palette +
+            '<span>VISUAL (' + unlockedAvatarsCount + '/' + window.AppEngagement.ALL_AVATARS.length + ')</span>' +
+          '</button>' +
+        '</nav>' +
+
+        tabContentHtml +
       '</div>';
 
     document.getElementById('album-back-btn').addEventListener('click', function () {
@@ -1776,6 +2122,16 @@
       state.confirmReset = false;
       render();
     });
+
+    var tabBtns = appEl.querySelectorAll('[data-album-tab]');
+    for (var tb = 0; tb < tabBtns.length; tb++) {
+      tabBtns[tb].addEventListener('click', function (e) {
+        window.AppAudio.playEffect('tap');
+        state.albumTab = e.currentTarget.getAttribute('data-album-tab');
+        state.confirmReset = false;
+        render();
+      });
+    }
 
     var filterBtns = appEl.querySelectorAll('[data-album-cat]');
     for (var i = 0; i < filterBtns.length; i++) {
@@ -1795,58 +2151,157 @@
       });
     }
 
-    var stickerBtns = appEl.querySelectorAll('.sticker-card.is-unlocked');
-    for (var j = 0; j < stickerBtns.length; j++) {
-      stickerBtns[j].addEventListener('click', function (e) {
-        var card = e.currentTarget;
-        var wid = card.getAttribute('data-sticker-id');
-        var found = null;
-        for (var m = 0; m < window.AppWords.length; m++) {
-          if (window.AppWords[m].id === wid) {
-            found = window.AppWords[m];
-            break;
-          }
-        }
-        if (!found) return;
-        card.classList.remove('celebrate-bounce');
-        void card.offsetWidth;
-        card.classList.add('celebrate-bounce');
-        window.AppAudio.speakWordCelebration(found);
+    var statusBtns = appEl.querySelectorAll('[data-album-status]');
+    for (var sb = 0; sb < statusBtns.length; sb++) {
+      statusBtns[sb].addEventListener('click', function (e) {
+        window.AppAudio.playEffect('tap');
+        state.albumStatus = e.currentTarget.getAttribute('data-album-status');
+        render();
       });
     }
 
-    document.getElementById('edit-profile-btn').addEventListener('click', function () {
-      var prof = window.AppStorage.getActiveProfile();
-      if (!prof) return;
-      window.AppAudio.playEffect('tap');
-      state.modal = {
-        type: 'edit-profile',
-        name: prof.name,
-        avatar: prof.avatar,
-        hasPin: !!prof.hasPin,
-        pinMode: 'keep',
-        currentPin: '',
-        newPin: '',
-        deleteConfirm: false,
-        deletePin: '',
-        error: '',
-        busy: false
-      };
-      renderModalOverlay();
-    });
-
-    document.getElementById('reset-album-btn').addEventListener('click', function () {
-      if (!state.confirmReset) {
+    var pendingBtns = appEl.querySelectorAll('[data-album-pending-mode]');
+    for (var pb = 0; pb < pendingBtns.length; pb++) {
+      pendingBtns[pb].addEventListener('click', function (e) {
         window.AppAudio.playEffect('tap');
-        state.confirmReset = true;
+        state.albumPendingMode = e.currentTarget.getAttribute('data-album-pending-mode');
         render();
-      } else {
-        window.AppAudio.stop();
-        window.AppStorage.resetProgress();
-        state.confirmReset = false;
+      });
+    }
+
+    var practicePendingBtn = document.getElementById('practice-pending-mode-btn');
+    if (practicePendingBtn) {
+      practicePendingBtn.addEventListener('click', function () {
+        window.AppAudio.playEffect('tap');
+        startMode(state.albumPendingMode, {
+          category: state.albumCategory,
+          level: state.albumLevel
+        });
+      });
+    }
+
+    var clearFiltersBtn = document.getElementById('album-clear-filters-btn');
+    if (clearFiltersBtn) {
+      clearFiltersBtn.addEventListener('click', function () {
+        window.AppAudio.playEffect('tap');
+        state.albumCategory = 'todos';
+        state.albumLevel = 'todos';
+        state.albumStatus = 'todos';
+        state.albumPendingMode = 'todos';
         render();
-      }
-    });
+      });
+    }
+
+    var detailBtns = appEl.querySelectorAll('[data-detail-id]');
+    for (var db = 0; db < detailBtns.length; db++) {
+      detailBtns[db].addEventListener('click', function (e) {
+        e.stopPropagation();
+        var wid = e.currentTarget.getAttribute('data-detail-id');
+        var found = window.AppEngagement.findWord(wid);
+        if (!found) return;
+        window.AppAudio.playEffect('tap');
+        state.modal = { type: 'sticker-detail', wordObj: found };
+        renderModalOverlay();
+      });
+    }
+
+    var stickerBtns = appEl.querySelectorAll('.sticker-card.is-unlocked');
+    for (var j = 0; j < stickerBtns.length; j++) {
+      (function (card) {
+        var playSticker = function () {
+          var wid = card.getAttribute('data-sticker-id');
+          var found = window.AppEngagement.findWord(wid);
+          if (!found) return;
+          card.classList.remove('celebrate-bounce');
+          void card.offsetWidth;
+          card.classList.add('celebrate-bounce');
+          window.AppAudio.speakWordCelebration(found);
+        };
+        card.addEventListener('click', playSticker);
+        card.addEventListener('keydown', function (e) {
+          if (e.target !== card) return;
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            playSticker();
+          }
+        });
+      })(stickerBtns[j]);
+    }
+
+    var medalCards = appEl.querySelectorAll('.medal-card.is-earned');
+    for (var mc = 0; mc < medalCards.length; mc++) {
+      medalCards[mc].addEventListener('click', function (e) {
+        var el = e.currentTarget;
+        el.classList.remove('celebrate-bounce');
+        void el.offsetWidth;
+        el.classList.add('celebrate-bounce');
+        window.AppAudio.playEffect('medal');
+      });
+    }
+
+    var themeCards = appEl.querySelectorAll('[data-theme-id]:not(:disabled)');
+    for (var tc = 0; tc < themeCards.length; tc++) {
+      themeCards[tc].addEventListener('click', function (e) {
+        var themeId = e.currentTarget.getAttribute('data-theme-id');
+        window.AppStorage.updateSetting('theme', themeId);
+        window.AppAudio.playEffect('medal');
+        render();
+      });
+    }
+
+    var avatarCards = appEl.querySelectorAll('[data-customize-avatar]:not(:disabled)');
+    for (var ac = 0; ac < avatarCards.length; ac++) {
+      avatarCards[ac].addEventListener('click', function (e) {
+        var avId = e.currentTarget.getAttribute('data-customize-avatar');
+        window.AppAudio.playEffect('medal');
+        window.AppStorage.updateActiveProfile({ avatar: avId }).then(function () {
+          render();
+        }, function () {
+          render();
+        });
+      });
+    }
+
+    var editProfileBtn = document.getElementById('edit-profile-btn');
+    if (editProfileBtn) {
+      editProfileBtn.addEventListener('click', function () {
+        var prof = window.AppStorage.getActiveProfile();
+        if (!prof) return;
+        var curSettings = window.AppStorage.load().settings || {};
+        window.AppAudio.playEffect('tap');
+        state.modal = {
+          type: 'edit-profile',
+          name: prof.name,
+          avatar: prof.avatar,
+          theme: curSettings.theme || 'sol',
+          hasPin: !!prof.hasPin,
+          pinMode: 'keep',
+          currentPin: '',
+          newPin: '',
+          deleteConfirm: false,
+          deletePin: '',
+          error: '',
+          busy: false
+        };
+        renderModalOverlay();
+      });
+    }
+
+    var resetAlbumBtn = document.getElementById('reset-album-btn');
+    if (resetAlbumBtn) {
+      resetAlbumBtn.addEventListener('click', function () {
+        if (!state.confirmReset) {
+          window.AppAudio.playEffect('tap');
+          state.confirmReset = true;
+          render();
+        } else {
+          window.AppAudio.stop();
+          window.AppStorage.resetProgress();
+          state.confirmReset = false;
+          render();
+        }
+      });
+    }
   }
 
   // ---------------- MODALS (PIN / CREATE / EDIT PROFILE) ----------------
@@ -1856,13 +2311,39 @@
     renderModalOverlay();
   }
 
-  function renderAvatarPickerHtml(selectedAvatar) {
-    var ids = window.AppStorage.AVATAR_IDS;
-    return ids.map(function (id) {
-      var sel = id === selectedAvatar ? ' is-selected' : '';
+  function renderAvatarPickerHtml(selectedAvatar, unlockedCount, starterOnly) {
+    var list = starterOnly ? window.AppEngagement.STARTER_AVATARS : window.AppEngagement.ALL_AVATARS;
+    return list.map(function (av) {
+      var req = av.required || 0;
+      var locked = !starterOnly && req > 0 && (unlockedCount || 0) < req && av.id !== selectedAvatar;
+      var sel = av.id === selectedAvatar ? ' is-selected' : '';
+      var cls = 'avatar-choice' + sel + (locked ? ' is-locked' : '');
+      var title = locked
+        ? (av.label + ' — desbloqueia com ' + req + ' figurinhas')
+        : av.label;
+      var lockTag = locked ? '<span class="avatar-lock-tag">🔒 ' + req + '★</span>' : '';
       return (
-        '<button type="button" class="avatar-choice' + sel + '" data-avatar-id="' + id + '" title="' + id + '">' +
-          (window.AppIllustrations[id] || '') +
+        '<button type="button" class="' + cls + '" data-avatar-id="' + av.id + '" title="' + escapeHtml(title) + '"' +
+        (locked ? ' disabled' : '') + '>' +
+          (window.AppIllustrations[av.id] || '') +
+          lockTag +
+        '</button>'
+      );
+    }).join('');
+  }
+
+  function renderThemePickerHtml(selectedTheme, unlockedCount) {
+    return window.AppEngagement.THEMES.map(function (th) {
+      var locked = th.required > 0 && (unlockedCount || 0) < th.required && th.id !== selectedTheme;
+      var sel = th.id === selectedTheme ? ' is-selected' : '';
+      var cls = 'theme-picker-chip' + sel + (locked ? ' is-locked' : '');
+      var title = locked ? (th.label + ' — ' + th.required + ' figurinhas') : th.label;
+      return (
+        '<button type="button" class="' + cls + '" data-edit-theme="' + th.id + '" title="' + escapeHtml(title) + '"' +
+        (locked ? ' disabled' : '') + '>' +
+          '<span class="theme-picker-dot" style="background:' + th.swatches[1] + '"></span>' +
+          '<span>' + escapeHtml(th.label) + '</span>' +
+          (locked ? '<span class="theme-picker-lock">🔒 ' + th.required + '★</span>' : '') +
         '</button>'
       );
     }).join('');
@@ -1891,6 +2372,127 @@
       backdrop.innerHTML = buildEditProfileModalHtml(state.modal);
       document.body.appendChild(backdrop);
       bindEditProfileModalEvents(backdrop);
+    } else if (state.modal.type === 'sticker-detail') {
+      backdrop.innerHTML = buildStickerDetailModalHtml(state.modal);
+      document.body.appendChild(backdrop);
+      bindStickerDetailModalEvents(backdrop);
+    }
+  }
+
+  function buildStickerDetailModalHtml(m) {
+    var w = m.wordObj;
+    var data = window.AppStorage.load();
+    var prog = window.AppEngagement.getWordModeProgress(w, data.unlocked);
+    var catInfo = getCategoryInfo(w.category);
+    var lvlInfo = getLevelInfo(w.level);
+    var pct = prog.totalCount > 0 ? Math.round((prog.doneCount / prog.totalCount) * 100) : 0;
+
+    var modesHtml = prog.eligibleModes.map(function (modeId) {
+      var meta = window.AppEngagement.getModeMeta(modeId);
+      var done = prog.doneModes.indexOf(modeId) !== -1;
+      return (
+        '<div class="mode-check-row' + (done ? ' is-done' : '') + '">' +
+          '<span class="mode-check-icon">' + meta.icon + '</span>' +
+          '<span class="mode-check-label">' + escapeHtml(meta.label) + '</span>' +
+          (done
+            ? '<span class="mode-check-done">' + window.AppIcons.check + '<span>Feito</span></span>'
+            : '<button type="button" class="mode-check-play" data-practice-mode="' + modeId + '">PRATICAR →</button>') +
+        '</div>'
+      );
+    }).join('');
+
+    var masteredBanner = prog.isMastered
+      ? '<div class="sticker-detail-mastered">' +
+          '<span>🏆 PALAVRA COMPLETA EM TODOS OS MODOS!</span>' +
+          '<button type="button" class="mastered-celebrate-btn" id="detail-celebrate-btn">✨ COMEMORAR DE NOVO!</button>' +
+        '</div>'
+      : '';
+
+    return (
+      '<div class="modal-card modal-sticker-detail" role="dialog" aria-modal="true" aria-label="Detalhes da figurinha">' +
+        '<div class="sticker-detail-header">' +
+          '<div class="sticker-detail-art" id="detail-art-box">' + window.AppIllustrations[w.id] + '</div>' +
+          '<div class="sticker-detail-meta">' +
+            '<div class="picture-badges">' +
+              '<span class="cat-badge" style="color:' + catInfo.color + '; background:' + catInfo.bg + '">' + escapeHtml(catInfo.label) + '</span>' +
+              '<span class="level-badge" style="color:' + lvlInfo.color + '; background:' + lvlInfo.bg + '">' + escapeHtml(lvlInfo.shortLabel) + '</span>' +
+            '</div>' +
+            '<h2 class="sticker-detail-word case-sensitive">' + escapeHtml(w.word) + '</h2>' +
+            '<div class="sticker-detail-syl case-sensitive">' + escapeHtml(w.syllables.join(' • ')) + '</div>' +
+            '<button type="button" class="speak-btn" id="detail-speak-btn">' + window.AppIcons.speaker + '<span>OUVIR PALAVRA</span></button>' +
+          '</div>' +
+        '</div>' +
+        masteredBanner +
+        '<div class="sticker-detail-progress">' +
+          '<div class="album-progress-bar"><div class="album-progress-fill" style="width:' + pct + '%"></div></div>' +
+          '<span><strong>' + prog.doneCount + '</strong> de <strong>' + prog.totalCount + '</strong> modos concluídos</span>' +
+        '</div>' +
+        '<div class="mode-checklist">' + modesHtml + '</div>' +
+        '<div class="modal-actions">' +
+          '<button type="button" class="secondary-big-btn" id="detail-close-btn">FECHAR</button>' +
+        '</div>' +
+      '</div>'
+    );
+  }
+
+  function bindStickerDetailModalEvents(backdrop) {
+    var m = state.modal;
+    if (!m || !m.wordObj) return;
+    var w = m.wordObj;
+
+    backdrop.addEventListener('click', function (e) {
+      if (e.target === backdrop) closeModal();
+    });
+
+    var closeBtn = document.getElementById('detail-close-btn');
+    if (closeBtn) {
+      closeBtn.addEventListener('click', function () {
+        window.AppAudio.playEffect('tap');
+        closeModal();
+      });
+    }
+
+    var speakBtn = document.getElementById('detail-speak-btn');
+    if (speakBtn) {
+      speakBtn.addEventListener('click', function () {
+        window.AppAudio.speakWordCelebration(w);
+      });
+    }
+
+    var celebrateBtn = document.getElementById('detail-celebrate-btn');
+    if (celebrateBtn) {
+      celebrateBtn.addEventListener('click', function () {
+        var artBox = document.getElementById('detail-art-box');
+        if (artBox) {
+          artBox.classList.remove('celebrate-bounce');
+          void artBox.offsetWidth;
+          artBox.classList.add('celebrate-bounce');
+        }
+        window.AppAudio.playEffect('masterWord');
+        window.AppConfetti.burst(artBox || celebrateBtn, {
+          count: 42,
+          colors: ['#FACC15', '#F59E0B', '#FDE047', '#FB7185', '#38BDF8', '#4ADE80'],
+          starsOnly: true
+        });
+        window.setTimeout(function () {
+          if (state.modal && state.modal.type === 'sticker-detail') {
+            window.AppAudio.speakWordCelebration(w);
+          }
+        }, 280);
+      });
+    }
+
+    var practiceBtns = backdrop.querySelectorAll('[data-practice-mode]');
+    for (var i = 0; i < practiceBtns.length; i++) {
+      practiceBtns[i].addEventListener('click', function (e) {
+        var modeId = e.currentTarget.getAttribute('data-practice-mode');
+        window.AppAudio.playEffect('tap');
+        startMode(modeId, {
+          category: w.category,
+          level: String(w.level),
+          focusWordId: w.id
+        });
+      });
     }
   }
 
@@ -2004,7 +2606,8 @@
         '</div>' +
         '<div class="form-group">' +
           '<span class="form-label">BICHINHO</span>' +
-          '<div class="avatar-picker-grid">' + renderAvatarPickerHtml(m.avatar) + '</div>' +
+          '<div class="avatar-picker-grid">' + renderAvatarPickerHtml(m.avatar, 0, true) + '</div>' +
+          '<div class="avatar-unlock-hint">✨ Mais 12 bichinhos e 5 temas desbloqueiam conforme você completa o álbum!</div>' +
         '</div>' +
         '<label class="form-check">' +
           '<input type="checkbox" id="create-use-pin"' + (m.usePin ? ' checked' : '') + '>' +
@@ -2039,7 +2642,7 @@
       });
     }
 
-    var avatarBtns = backdrop.querySelectorAll('.avatar-choice');
+    var avatarBtns = backdrop.querySelectorAll('.avatar-choice:not(.is-locked)');
     for (var i = 0; i < avatarBtns.length; i++) {
       avatarBtns[i].addEventListener('click', function (e) {
         if (!state.modal || state.modal.busy) return;
@@ -2116,6 +2719,7 @@
   }
 
   function buildEditProfileModalHtml(m) {
+    var unlockedCount = window.AppStorage.getUnlockedCount();
     var pinSection = '';
     if (!m.hasPin) {
       pinSection =
@@ -2167,8 +2771,12 @@
           '<input type="text" id="edit-profile-name" class="form-input" maxlength="24" value="' + escapeHtml(m.name) + '" autocomplete="off">' +
         '</div>' +
         '<div class="form-group">' +
-          '<span class="form-label">BICHINHO</span>' +
-          '<div class="avatar-picker-grid">' + renderAvatarPickerHtml(m.avatar) + '</div>' +
+          '<span class="form-label">BICHINHO (24 DISPONÍVEIS CONFORME O ÁLBUM)</span>' +
+          '<div class="avatar-picker-grid">' + renderAvatarPickerHtml(m.avatar, unlockedCount, false) + '</div>' +
+        '</div>' +
+        '<div class="form-group">' +
+          '<span class="form-label">TEMA VISUAL</span>' +
+          '<div class="theme-picker-grid">' + renderThemePickerHtml(m.theme || 'sol', unlockedCount) + '</div>' +
         '</div>' +
         pinSection +
         (m.error ? '<div class="form-error">' + escapeHtml(m.error) + '</div>' : '') +
@@ -2193,12 +2801,22 @@
       });
     }
 
-    var avatarBtns = backdrop.querySelectorAll('.avatar-choice');
+    var avatarBtns = backdrop.querySelectorAll('.avatar-choice:not(.is-locked)');
     for (var i = 0; i < avatarBtns.length; i++) {
       avatarBtns[i].addEventListener('click', function (e) {
         if (!state.modal || state.modal.busy) return;
         window.AppAudio.playEffect('tap');
         state.modal.avatar = e.currentTarget.getAttribute('data-avatar-id');
+        renderModalOverlay();
+      });
+    }
+
+    var themeBtns = backdrop.querySelectorAll('.theme-picker-chip:not(.is-locked)');
+    for (var th = 0; th < themeBtns.length; th++) {
+      themeBtns[th].addEventListener('click', function (e) {
+        if (!state.modal || state.modal.busy) return;
+        window.AppAudio.playEffect('tap');
+        state.modal.theme = e.currentTarget.getAttribute('data-edit-theme');
         renderModalOverlay();
       });
     }
@@ -2292,6 +2910,10 @@
       renderModalOverlay();
 
       window.AppStorage.updateActiveProfile(payload).then(function () {
+        var curSettings = window.AppStorage.load().settings || {};
+        if (m.theme && m.theme !== curSettings.theme) {
+          window.AppStorage.updateSetting('theme', m.theme);
+        }
         state.modal = null;
         render();
       }, function (err) {

@@ -1504,6 +1504,68 @@
       '<rect x="46" y="122" width="108" height="44" rx="8" fill="#94A3B8" stroke="#475569" stroke-width="4"/>' +
       '<path d="M48 144 L152 144 M82 122 L82 144 M118 122 L118 144 M66 144 L66 166 M100 144 L100 166 M134 144 L134 166" stroke="#475569" stroke-width="3"/>',
       '#E2E8F0'
+    ),
+
+    // Avatares extras desbloqueáveis (exclusivos de perfil)
+    raposa: svg(
+      '<path d="M138 142 Q178 134 172 96 Q156 108 140 120 Z" fill="#F97316" stroke="#9A3412" stroke-width="4" stroke-linejoin="round"/>' +
+      '<path d="M168 102 Q176 92 162 96 Q158 106 166 108 Z" fill="#FFF7ED"/>' +
+      '<ellipse cx="100" cy="144" rx="40" ry="30" fill="#F97316" stroke="#9A3412" stroke-width="4"/>' +
+      '<ellipse cx="100" cy="148" rx="20" ry="20" fill="#FFF7ED"/>' +
+      '<polygon points="56,74 50,30 88,54" fill="#F97316" stroke="#9A3412" stroke-width="4" stroke-linejoin="round"/>' +
+      '<polygon points="144,74 150,30 112,54" fill="#F97316" stroke="#9A3412" stroke-width="4" stroke-linejoin="round"/>' +
+      '<polygon points="60,68 56,44 78,56" fill="#7C2D12"/>' +
+      '<polygon points="140,68 144,44 122,56" fill="#7C2D12"/>' +
+      '<path d="M52 88 Q54 48 100 48 Q146 48 148 88 Q140 120 100 126 Q60 120 52 88 Z" fill="#F97316" stroke="#9A3412" stroke-width="4"/>' +
+      '<path d="M54 92 Q78 92 100 124 Q64 120 54 92 Z" fill="#FFF7ED"/>' +
+      '<path d="M146 92 Q122 92 100 124 Q136 120 146 92 Z" fill="#FFF7ED"/>' +
+      '<circle cx="80" cy="84" r="7" fill="#1F2937"/>' +
+      '<circle cx="120" cy="84" r="7" fill="#1F2937"/>' +
+      '<circle cx="82" cy="82" r="2.5" fill="#FFFFFF"/>' +
+      '<circle cx="122" cy="82" r="2.5" fill="#FFFFFF"/>' +
+      '<circle cx="68" cy="96" r="6" fill="#FCA5A5" opacity="0.7"/>' +
+      '<circle cx="132" cy="96" r="6" fill="#FCA5A5" opacity="0.7"/>' +
+      '<circle cx="100" cy="112" r="6" fill="#1F2937"/>',
+      '#FFEDD5'
+    ),
+
+    panda: svg(
+      '<circle cx="62" cy="54" r="18" fill="#1E293B"/>' +
+      '<circle cx="138" cy="54" r="18" fill="#1E293B"/>' +
+      '<ellipse cx="100" cy="148" rx="44" ry="30" fill="#FFFFFF" stroke="#1E293B" stroke-width="4"/>' +
+      '<path d="M62 128 Q100 142 138 128 L134 148 Q100 158 66 148 Z" fill="#1E293B"/>' +
+      '<circle cx="100" cy="90" r="46" fill="#FFFFFF" stroke="#1E293B" stroke-width="4"/>' +
+      '<ellipse cx="78" cy="86" rx="14" ry="17" transform="rotate(-14 78 86)" fill="#1E293B"/>' +
+      '<ellipse cx="122" cy="86" rx="14" ry="17" transform="rotate(14 122 86)" fill="#1E293B"/>' +
+      '<circle cx="80" cy="85" r="5.5" fill="#FFFFFF"/>' +
+      '<circle cx="120" cy="85" r="5.5" fill="#FFFFFF"/>' +
+      '<circle cx="81" cy="85" r="2.8" fill="#0F172A"/>' +
+      '<circle cx="119" cy="85" r="2.8" fill="#0F172A"/>' +
+      '<circle cx="66" cy="102" r="7" fill="#FDA4AF" opacity="0.75"/>' +
+      '<circle cx="134" cy="102" r="7" fill="#FDA4AF" opacity="0.75"/>' +
+      '<ellipse cx="100" cy="100" rx="7" ry="5" fill="#1E293B"/>' +
+      '<path d="M92 110 Q100 116 108 110" fill="none" stroke="#1E293B" stroke-width="3.5" stroke-linecap="round"/>',
+      '#E2E8F0'
+    ),
+
+    unicornio: svg(
+      '<path d="M124 64 Q156 68 158 106 Q140 100 132 120 Q154 124 148 150 Q126 144 118 120 Z" fill="#F472B6" stroke="#BE185D" stroke-width="3"/>' +
+      '<path d="M74 52 Q96 34 122 50 Q114 66 84 64 Z" fill="#A78BFA"/>' +
+      '<polygon points="94,50 102,16 112,50" fill="#FACC15" stroke="#B45309" stroke-width="3.5" stroke-linejoin="round"/>' +
+      '<line x1="97" y1="38" x2="108" y2="35" stroke="#B45309" stroke-width="2.5"/>' +
+      '<polygon points="62,62 52,36 80,54" fill="#FFFFFF" stroke="#6D28D9" stroke-width="3.5" stroke-linejoin="round"/>' +
+      '<polygon points="138,62 148,36 120,54" fill="#FFFFFF" stroke="#6D28D9" stroke-width="3.5" stroke-linejoin="round"/>' +
+      '<ellipse cx="100" cy="148" rx="40" ry="28" fill="#FFFFFF" stroke="#6D28D9" stroke-width="4"/>' +
+      '<circle cx="100" cy="92" r="42" fill="#FFFFFF" stroke="#6D28D9" stroke-width="4"/>' +
+      '<ellipse cx="100" cy="112" rx="30" ry="20" fill="#FCE7F3" stroke="#EC4899" stroke-width="3"/>' +
+      '<circle cx="80" cy="84" r="6.5" fill="#1E293B"/>' +
+      '<circle cx="120" cy="84" r="6.5" fill="#1E293B"/>' +
+      '<circle cx="82" cy="82" r="2.2" fill="#FFFFFF"/>' +
+      '<circle cx="122" cy="82" r="2.2" fill="#FFFFFF"/>' +
+      '<circle cx="68" cy="98" r="6" fill="#F9A8D4" opacity="0.8"/>' +
+      '<circle cx="132" cy="98" r="6" fill="#F9A8D4" opacity="0.8"/>' +
+      '<path d="M90 116 Q100 124 110 116" fill="none" stroke="#BE185D" stroke-width="3.5" stroke-linecap="round"/>',
+      '#F3E8FF'
     )
   };
 
@@ -1527,6 +1589,11 @@
     lock: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3" fill="#FDE047" stroke="#B45309" stroke-width="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="#B45309" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="15.5" r="1.5" fill="#92400E"/></svg>',
     plus: '<svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>',
     switchUser: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M16 3l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 7H9a4 4 0 0 0-4 4v1" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M8 21l-4-4 4-4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 17h11a4 4 0 0 0 4-4v-1" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>',
-    edit: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3z" fill="#FEF08A" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M13.5 7.5l3 3" stroke="currentColor" stroke-width="2"/></svg>'
+    edit: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3z" fill="#FEF08A" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M13.5 7.5l3 3" stroke="currentColor" stroke-width="2"/></svg>',
+    medal: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M7 2h4l1 5H8L7 2z" fill="#3B82F6" stroke="#1D4ED8" stroke-width="1.4" stroke-linejoin="round"/><path d="M13 2h4l-1 5h-4l1-5z" fill="#EF4444" stroke="#B91C1C" stroke-width="1.4" stroke-linejoin="round"/><circle cx="12" cy="14" r="6.5" fill="#FACC15" stroke="#B45309" stroke-width="1.8"/><path d="M12 10.5l1 2.1 2.3.3-1.7 1.6.4 2.3-2-1.1-2 1.1.4-2.3-1.7-1.6 2.3-.3z" fill="#FEF9C3"/></svg>',
+    palette: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 3a9 9 0 0 0 0 18c1.5 0 2.2-.9 2.2-2 0-.6-.2-1.1-.2-1.6 0-1 .8-1.7 1.8-1.7h2.1A4.1 4.1 0 0 0 21 11.5C21 6.8 17 3 12 3z" fill="#FDE68A" stroke="#92400E" stroke-width="1.8"/><circle cx="8" cy="10" r="1.4" fill="#EF4444"/><circle cx="11.5" cy="7.5" r="1.4" fill="#3B82F6"/><circle cx="15.5" cy="9" r="1.4" fill="#22C55E"/><circle cx="8.5" cy="14" r="1.4" fill="#A855F7"/></svg>',
+    crown: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M3 18h18l-1.5-10-4.5 4-3-6-3 6-4.5-4L3 18z" fill="#FACC15" stroke="#B45309" stroke-width="1.8" stroke-linejoin="round"/><rect x="4" y="18" width="16" height="2.5" rx="1" fill="#F59E0B" stroke="#B45309" stroke-width="1.2"/></svg>',
+    check: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    sparkles: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 2l1.8 5.2L19 9l-5.2 1.8L12 16l-1.8-5.2L5 9l5.2-1.8L12 2z" fill="#FACC15" stroke="#CA8A04" stroke-width="1.4" stroke-linejoin="round"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z" fill="#FDE047"/></svg>'
   };
 })();

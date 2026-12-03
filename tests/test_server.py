@@ -247,6 +247,60 @@ class LetrinhasServerTests(unittest.TestCase):
             self.assertEqual(st, 200)
             self.assertIn(mode_id, res['entry']['modes'])
 
+    def test_unlockable_avatars_and_themes_progression(self):
+        # Avatar desbloqueável não pode ser escolhido na criação (0 figurinhas)
+        st, _ = self.request('POST', '/api/profiles', body={'name': 'Clara', 'avatar': 'leao'})
+        self.assertEqual(st, 400)
+
+        st, created = self.request('POST', '/api/profiles', body={'name': 'Clara', 'avatar': 'gato'})
+        self.assertEqual(st, 201)
+        self.assertEqual(created['profile']['theme'], 'sol')
+        tok = created['token']
+
+        # Sem figurinhas suficientes -> 403 para avatar e tema desbloqueáveis
+        st, _ = self.request('PATCH', '/api/me/profile', body={'avatar': 'coelho'}, token=tok)
+        self.assertEqual(st, 403)
+
+        st, _ = self.request('PATCH', '/api/me/settings', body={'settings': {'theme': 'invalido'}}, token=tok)
+        self.assertEqual(st, 400)
+
+        st, _ = self.request('PATCH', '/api/me/settings', body={'settings': {'theme': 'floresta'}}, token=tok)
+        self.assertEqual(st, 403)
+
+        # Desbloquear 5 palavras -> libera 'coelho' (5), ainda bloqueia 'floresta' (8)
+        for wid in ('gato', 'pato', 'sapo', 'vaca', 'foca'):
+            st, _ = self.request('POST', '/api/me/unlock', body={'wordId': wid, 'modeId': 'build-word'}, token=tok)
+            self.assertEqual(st, 200)
+
+        st, upd = self.request('PATCH', '/api/me/profile', body={'avatar': 'coelho'}, token=tok)
+        self.assertEqual(st, 200)
+        self.assertEqual(upd['profile']['avatar'], 'coelho')
+
+        st, _ = self.request('PATCH', '/api/me/settings', body={'settings': {'theme': 'floresta'}}, token=tok)
+        self.assertEqual(st, 403)
+
+        # Desbloquear mais 3 palavras (total 8) -> libera tema 'floresta'
+        for wid in ('rato', 'lobo', 'urso'):
+            st, _ = self.request('POST', '/api/me/unlock', body={'wordId': wid, 'modeId': 'build-word'}, token=tok)
+            self.assertEqual(st, 200)
+
+        st, set_res = self.request('PATCH', '/api/me/settings', body={'settings': {'theme': 'floresta'}}, token=tok)
+        self.assertEqual(st, 200)
+        self.assertEqual(set_res['settings']['theme'], 'floresta')
+
+        _, me = self.request('GET', '/api/me', token=tok)
+        self.assertEqual(me['profile']['avatar'], 'coelho')
+        self.assertEqual(me['profile']['theme'], 'floresta')
+        self.assertEqual(me['data']['settings']['theme'], 'floresta')
+
+        _, lst = self.request('GET', '/api/profiles')
+        self.assertEqual(lst['profiles'][0]['avatar'], 'coelho')
+        self.assertEqual(lst['profiles'][0]['theme'], 'floresta')
+
+        st, eng_js = self.request('GET', '/js/engagement.js')
+        self.assertEqual(st, 200)
+        self.assertIn('AppEngagement', eng_js)
+
 
 if __name__ == '__main__':
     unittest.main()

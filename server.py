@@ -21,10 +21,34 @@ import urllib.parse
 
 ROOT = Path(__file__).resolve().parent
 
-AVATAR_IDS = (
+STARTER_AVATAR_IDS = (
     'gato', 'pato', 'sapo', 'coruja', 'tucano', 'zebra',
     'macaco', 'peixe', 'urso', 'lobo', 'foca', 'vaca',
 )
+UNLOCKABLE_AVATARS = {
+    'coelho': 5,
+    'abelha': 10,
+    'girafa': 15,
+    'baleia': 20,
+    'leao': 30,
+    'tigre': 40,
+    'jacare': 50,
+    'tubarao': 60,
+    'foguete': 70,
+    'raposa': 80,
+    'panda': 90,
+    'unicornio': 100,
+}
+AVATAR_IDS = STARTER_AVATAR_IDS + tuple(UNLOCKABLE_AVATARS.keys())
+THEME_UNLOCKS = {
+    'sol': 0,
+    'floresta': 8,
+    'oceano': 18,
+    'doces': 32,
+    'espaco': 50,
+    'arco-iris': 75,
+}
+VALID_THEMES = tuple(THEME_UNLOCKS.keys())
 VALID_MODES = (
     'missing-letter',
     'missing-syllable',
@@ -45,6 +69,7 @@ DEFAULT_SETTINGS = {
     'autoSpeak': False,
     'selectedCategory': 'todos',
     'selectedLevel': 'todos',
+    'theme': 'sol',
 }
 
 PIN_RE = re.compile(r'^\d{4}$')
@@ -102,6 +127,9 @@ def normalize_settings(raw, base=None):
     lvl = raw.get('selectedLevel')
     if isinstance(lvl, str) and lvl in VALID_LEVELS:
         out['selectedLevel'] = lvl
+    theme = raw.get('theme')
+    if isinstance(theme, str) and theme in VALID_THEMES:
+        out['theme'] = theme
     return out
 
 
@@ -236,11 +264,22 @@ class Database:
             finally:
                 conn.close()
 
+    def _extract_theme(self, settings_json):
+        try:
+            raw = json.loads(settings_json)
+            theme = raw.get('theme') if isinstance(raw, dict) else None
+            if isinstance(theme, str) and theme in VALID_THEMES:
+                return theme
+        except Exception:
+            pass
+        return 'sol'
+
     def _format_profile(self, row):
         return {
             'id': row['id'],
             'name': row['name'],
             'avatar': row['avatar'],
+            'theme': self._extract_theme(row['settings_json']),
             'hasPin': bool(row['pin_hash']),
             'updatedAt': row['updated_at'],
         }
@@ -278,7 +317,7 @@ class Database:
             rows = conn.execute(
                 '''
                 SELECT
-                    p.id, p.name, p.avatar, p.pin_hash, p.updated_at,
+                    p.id, p.name, p.avatar, p.pin_hash, p.settings_json, p.updated_at,
                     COUNT(pp.word_id) AS unlocked_count
                 FROM profiles p
                 LEFT JOIN profile_progress pp ON pp.profile_id = p.id
@@ -291,6 +330,7 @@ class Database:
                     'id': r['id'],
                     'name': r['name'],
                     'avatar': r['avatar'],
+                    'theme': self._extract_theme(r['settings_json']),
                     'hasPin': bool(r['pin_hash']),
                     'unlockedCount': int(r['unlocked_count'] or 0),
                     'updatedAt': r['updated_at'],
@@ -472,9 +512,21 @@ class Database:
 
                 new_avatar = row['avatar']
                 if 'avatar' in payload and payload['avatar'] is not None:
-                    if payload['avatar'] not in AVATAR_IDS:
+                    candidate_avatar = payload['avatar']
+                    if candidate_avatar not in AVATAR_IDS:
                         raise ApiError(400, 'Avatar inválido.')
-                    new_avatar = payload['avatar']
+                    if candidate_avatar in UNLOCKABLE_AVATARS and candidate_avatar != row['avatar']:
+                        req_count = UNLOCKABLE_AVATARS[candidate_avatar]
+                        unlocked_cnt = conn.execute(
+                            'SELECT COUNT(*) AS cnt FROM profile_progress WHERE profile_id = ?',
+                            (profile_id,),
+                        ).fetchone()['cnt']
+                        if int(unlocked_cnt or 0) < req_count:
+                            raise ApiError(
+                                403,
+                                f'Este bichinho desbloqueia com {req_count} figurinhas no álbum!',
+                            )
+                    new_avatar = candidate_avatar
 
                 remove_pin = bool(payload.get('removePin'))
                 new_pin = payload.get('pin')
@@ -659,6 +711,23 @@ class Database:
                     current = normalize_settings(json.loads(row['settings_json']))
                 except Exception:
                     current = dict(DEFAULT_SETTINGS)
+
+                if isinstance(raw_settings, dict) and 'theme' in raw_settings and raw_settings['theme'] is not None:
+                    candidate_theme = raw_settings['theme']
+                    if not isinstance(candidate_theme, str) or candidate_theme not in VALID_THEMES:
+                        raise ApiError(400, 'Tema inválido.')
+                    if candidate_theme != current.get('theme'):
+                        req_theme = THEME_UNLOCKS[candidate_theme]
+                        if req_theme > 0:
+                            unlocked_cnt = conn.execute(
+                                'SELECT COUNT(*) AS cnt FROM profile_progress WHERE profile_id = ?',
+                                (row['id'],),
+                            ).fetchone()['cnt']
+                            if int(unlocked_cnt or 0) < req_theme:
+                                raise ApiError(
+                                    403,
+                                    f'Este tema desbloqueia com {req_theme} figurinhas no álbum!',
+                                )
 
                 updated = normalize_settings(raw_settings, base=current)
                 conn.execute(
@@ -955,7 +1024,7 @@ class LetrinhasHandler(BaseHTTPRequestHandler):
                 raise ApiError(400, 'O nome precisa ter entre 1 e 24 letras.')
 
             avatar = body.get('avatar')
-            if avatar not in AVATAR_IDS:
+            if avatar not in STARTER_AVATAR_IDS:
                 raise ApiError(400, 'Escolha um bichinho válido.')
 
             pin = body.get('pin')
