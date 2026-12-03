@@ -46,7 +46,7 @@
   ];
 
   var state = {
-    screen: 'menu',
+    screen: 'loading',
     mode: null,
     roundWords: [],
     currentIndex: 0,
@@ -58,7 +58,12 @@
     activeDragCleanup: null,
     albumCategory: 'todos',
     confirmReset: false,
-    roundPuzzle: null
+    roundPuzzle: null,
+    profiles: [],
+    profilesLoading: false,
+    profilesError: '',
+    modal: null,
+    syncWarning: ''
   };
 
   var appEl = document.getElementById('app');
@@ -222,6 +227,22 @@
     var data = window.AppStorage.load();
     applyBodySettings(data.settings);
 
+    if (state.screen === 'loading') {
+      renderLoading();
+      return;
+    }
+
+    if (state.screen === 'profiles') {
+      renderProfiles();
+      renderModalOverlay();
+      return;
+    }
+
+    if (!window.AppStorage.getActiveProfile()) {
+      openProfilesScreen();
+      return;
+    }
+
     if (state.screen === 'menu') {
       renderMenu(data);
     } else if (state.screen === 'game') {
@@ -231,12 +252,186 @@
     } else if (state.screen === 'album') {
       renderAlbum(data);
     }
+
+    renderSyncBanner();
+    renderModalOverlay();
+  }
+
+  function renderSyncBanner() {
+    var existing = document.getElementById('sync-warning-banner');
+    if (existing && existing.parentNode) existing.parentNode.removeChild(existing);
+    if (!state.syncWarning) return;
+    var banner = document.createElement('div');
+    banner.id = 'sync-warning-banner';
+    banner.className = 'sync-banner';
+    banner.textContent = state.syncWarning;
+    document.body.appendChild(banner);
+  }
+
+  function renderLoading() {
+    appEl.innerHTML =
+      '<div class="page-shell profiles-shell">' +
+        '<div class="loading-card">' +
+          '<div class="brand-tiles" aria-hidden="true">' +
+            '<span class="mini-tile tile-consonant">L</span>' +
+            '<span class="mini-tile tile-vowel">E</span>' +
+            '<span class="mini-tile tile-consonant">R</span>' +
+          '</div>' +
+          '<p class="loading-text">Carregando Letrinhas...</p>' +
+        '</div>' +
+      '</div>';
+  }
+
+  function openProfilesScreen(errorMessage) {
+    window.AppAudio.stop();
+    state.screen = 'profiles';
+    state.modal = null;
+    state.profilesLoading = true;
+    state.profilesError = errorMessage || '';
+    render();
+
+    window.AppStorage.listProfiles().then(function (list) {
+      state.profiles = list || [];
+      state.profilesLoading = false;
+      if (state.screen === 'profiles') render();
+    }, function () {
+      state.profiles = [];
+      state.profilesLoading = false;
+      state.profilesError = 'Não foi possível carregar os perfis.';
+      if (state.screen === 'profiles') render();
+    });
+  }
+
+  function enterProfileMenu() {
+    state.modal = null;
+    state.screen = 'menu';
+    state.albumCategory = 'todos';
+    state.confirmReset = false;
+    state.profilesError = '';
+    render();
+  }
+
+  function renderProfiles() {
+    var totalWords = window.AppWords.length;
+    var isLocalMode = window.AppStorage.getMode() === 'local';
+
+    var cardsHtml = state.profiles.map(function (p) {
+      var avatarSvg = window.AppIllustrations[p.avatar] || window.AppIllustrations.gato;
+      var lockBadge = p.hasPin
+        ? '<span class="profile-lock-badge" title="Protegido com PIN">' + window.AppIcons.lock + '</span>'
+        : '';
+      return (
+        '<button type="button" class="profile-card" data-profile-id="' + escapeHtml(p.id) + '">' +
+          lockBadge +
+          '<div class="profile-card-avatar">' + avatarSvg + '</div>' +
+          '<div class="profile-card-name">' + escapeHtml(p.name) + '</div>' +
+          '<div class="profile-card-stars">' +
+            window.AppIcons.star +
+            '<span>' + (p.unlockedCount || 0) + ' / ' + totalWords + '</span>' +
+          '</div>' +
+        '</button>'
+      );
+    }).join('');
+
+    cardsHtml +=
+      '<button type="button" class="profile-card is-add" id="add-profile-btn">' +
+        '<div class="profile-add-circle">' + window.AppIcons.plus + '</div>' +
+        '<div class="profile-card-name">NOVO PERFIL</div>' +
+        '<div class="profile-add-sub">Criar jogador</div>' +
+      '</button>';
+
+    var emptyNotice = !state.profilesLoading && state.profiles.length === 0
+      ? '<p class="profiles-empty-hint">Crie o primeiro perfil para guardar suas figurinhas!</p>'
+      : '';
+
+    var errBanner = state.profilesError
+      ? '<div class="form-error" style="max-width:520px;margin:0 auto;">' + escapeHtml(state.profilesError) + '</div>'
+      : '';
+
+    var modeBadge = isLocalMode
+      ? '<span class="mode-local-badge" title="Sem servidor ativo — salvando apenas neste navegador">MODO OFFLINE</span>'
+      : '';
+
+    appEl.innerHTML =
+      '<div class="page-shell profiles-shell">' +
+        '<header class="profiles-header">' +
+          '<div class="brand-tiles" aria-hidden="true">' +
+            '<span class="mini-tile tile-consonant">L</span>' +
+            '<span class="mini-tile tile-vowel">E</span>' +
+            '<span class="mini-tile tile-consonant">R</span>' +
+          '</div>' +
+          '<h1 class="brand-title">LETRINHAS</h1>' +
+          '<p class="profiles-subtitle">Quem vai jogar agora?</p>' +
+          modeBadge +
+        '</header>' +
+        errBanner +
+        emptyNotice +
+        (state.profilesLoading
+          ? '<p class="loading-text">Buscando perfis...</p>'
+          : '<main class="profiles-grid" aria-label="Perfis de jogadores">' + cardsHtml + '</main>') +
+      '</div>';
+
+    var profileBtns = appEl.querySelectorAll('.profile-card[data-profile-id]');
+    for (var i = 0; i < profileBtns.length; i++) {
+      profileBtns[i].addEventListener('click', function (e) {
+        var pid = e.currentTarget.getAttribute('data-profile-id');
+        var found = null;
+        for (var j = 0; j < state.profiles.length; j++) {
+          if (state.profiles[j].id === pid) {
+            found = state.profiles[j];
+            break;
+          }
+        }
+        if (!found) return;
+        window.AppAudio.playEffect('tap');
+        if (found.hasPin) {
+          state.modal = { type: 'pin', profile: found, pin: '', error: '', busy: false };
+          renderModalOverlay();
+        } else {
+          state.profilesError = '';
+          window.AppStorage.selectProfile(found.id, '').then(function () {
+            enterProfileMenu();
+          }, function (err) {
+            state.profilesError = (err && err.message) || 'Erro ao abrir perfil.';
+            render();
+          });
+        }
+      });
+    }
+
+    var addBtn = document.getElementById('add-profile-btn');
+    if (addBtn) {
+      addBtn.addEventListener('click', function () {
+        window.AppAudio.playEffect('tap');
+        var legacy = window.AppStorage.getLegacyLocalProgress();
+        state.modal = {
+          type: 'create-profile',
+          name: '',
+          avatar: window.AppStorage.AVATAR_IDS[0],
+          usePin: false,
+          pin: '',
+          importLegacy: !!legacy,
+          legacyCount: legacy ? legacy.unlockedCount : 0,
+          error: '',
+          busy: false
+        };
+        renderModalOverlay();
+      });
+    }
   }
 
   function renderMenu(data) {
     var totalWords = window.AppWords.length;
     var unlockedCount = Object.keys(data.unlocked).length;
     var selectedCat = data.settings.selectedCategory || 'todos';
+    var activeProfile = window.AppStorage.getActiveProfile();
+    var profilePillHtml = activeProfile
+      ? '<button type="button" class="profile-pill" id="switch-profile-btn" title="Trocar de jogador">' +
+          '<span class="profile-pill-avatar">' + (window.AppIllustrations[activeProfile.avatar] || window.AppIllustrations.gato) + '</span>' +
+          '<span class="profile-pill-name">' + escapeHtml(activeProfile.name) + '</span>' +
+          '<span class="profile-pill-switch">' + window.AppIcons.switchUser + '<span>TROCAR</span></span>' +
+        '</button>'
+      : '';
 
     var catChipsHtml = window.AppCategories.map(function (cat) {
       var active = cat.id === selectedCat ? ' is-active' : '';
@@ -277,6 +472,7 @@
             '</div>' +
           '</div>' +
           '<div class="header-actions">' +
+            profilePillHtml +
             '<div class="sticker-pill" title="Figurinhas conquistadas">' +
               window.AppIcons.star +
               '<span><strong>' + unlockedCount + '</strong> / ' + totalWords + ' FIGURINHAS</span>' +
@@ -320,6 +516,16 @@
           '</button>' +
         '</footer>' +
       '</div>';
+
+    var switchBtn = document.getElementById('switch-profile-btn');
+    if (switchBtn) {
+      switchBtn.addEventListener('click', function () {
+        window.AppAudio.stop();
+        window.AppAudio.playEffect('tap');
+        window.AppStorage.clearActiveProfile();
+        openProfilesScreen();
+      });
+    }
 
     document.getElementById('open-album-btn').addEventListener('click', function () {
       window.AppAudio.stop();
@@ -1109,6 +1315,10 @@
         '<main class="album-grid">' + cardsHtml + '</main>' +
 
         '<footer class="album-footer">' +
+          '<button type="button" class="edit-profile-btn" id="edit-profile-btn">' +
+            window.AppIcons.edit +
+            '<span>EDITAR PERFIL</span>' +
+          '</button>' +
           '<button type="button" class="reset-btn' + (state.confirmReset ? ' is-confirm' : '') + '" id="reset-album-btn">' +
             resetLabel +
           '</button>' +
@@ -1152,6 +1362,26 @@
       });
     }
 
+    document.getElementById('edit-profile-btn').addEventListener('click', function () {
+      var prof = window.AppStorage.getActiveProfile();
+      if (!prof) return;
+      window.AppAudio.playEffect('tap');
+      state.modal = {
+        type: 'edit-profile',
+        name: prof.name,
+        avatar: prof.avatar,
+        hasPin: !!prof.hasPin,
+        pinMode: 'keep',
+        currentPin: '',
+        newPin: '',
+        deleteConfirm: false,
+        deletePin: '',
+        error: '',
+        busy: false
+      };
+      renderModalOverlay();
+    });
+
     document.getElementById('reset-album-btn').addEventListener('click', function () {
       if (!state.confirmReset) {
         window.AppAudio.playEffect('tap');
@@ -1166,6 +1396,531 @@
     });
   }
 
+  // ---------------- MODALS (PIN / CREATE / EDIT PROFILE) ----------------
+
+  function closeModal() {
+    state.modal = null;
+    renderModalOverlay();
+  }
+
+  function renderAvatarPickerHtml(selectedAvatar) {
+    var ids = window.AppStorage.AVATAR_IDS;
+    return ids.map(function (id) {
+      var sel = id === selectedAvatar ? ' is-selected' : '';
+      return (
+        '<button type="button" class="avatar-choice' + sel + '" data-avatar-id="' + id + '" title="' + id + '">' +
+          (window.AppIllustrations[id] || '') +
+        '</button>'
+      );
+    }).join('');
+  }
+
+  function renderModalOverlay() {
+    var existing = document.getElementById('profile-modal-backdrop');
+    if (existing && existing.parentNode) {
+      existing.parentNode.removeChild(existing);
+    }
+    if (!state.modal) return;
+
+    var backdrop = document.createElement('div');
+    backdrop.id = 'profile-modal-backdrop';
+    backdrop.className = 'modal-backdrop';
+
+    if (state.modal.type === 'pin') {
+      backdrop.innerHTML = buildPinModalHtml(state.modal);
+      document.body.appendChild(backdrop);
+      bindPinModalEvents(backdrop);
+    } else if (state.modal.type === 'create-profile') {
+      backdrop.innerHTML = buildCreateProfileModalHtml(state.modal);
+      document.body.appendChild(backdrop);
+      bindCreateProfileModalEvents(backdrop);
+    } else if (state.modal.type === 'edit-profile') {
+      backdrop.innerHTML = buildEditProfileModalHtml(state.modal);
+      document.body.appendChild(backdrop);
+      bindEditProfileModalEvents(backdrop);
+    }
+  }
+
+  function buildPinModalHtml(m) {
+    var p = m.profile;
+    var avatarSvg = window.AppIllustrations[p.avatar] || window.AppIllustrations.gato;
+    var dotsHtml = '';
+    for (var i = 0; i < 4; i++) {
+      dotsHtml += '<span class="pin-dot' + (i < m.pin.length ? ' is-filled' : '') + '"></span>';
+    }
+    var keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'Limpar', '0', '⌫'];
+    var keypadHtml = keys.map(function (k) {
+      var act = k === 'Limpar' ? 'clear' : (k === '⌫' ? 'back' : 'digit');
+      var extra = act !== 'digit' ? ' is-action' : '';
+      return (
+        '<button type="button" class="pin-key' + extra + '" data-pin-action="' + act + '" data-pin-val="' + k + '"' +
+        (m.busy ? ' disabled' : '') + '>' + k + '</button>'
+      );
+    }).join('');
+
+    return (
+      '<div class="modal-card modal-pin" role="dialog" aria-modal="true" aria-label="Digitar PIN">' +
+        '<div class="modal-pin-header">' +
+          '<div class="modal-pin-avatar">' + avatarSvg + '</div>' +
+          '<h2 class="modal-title">' + escapeHtml(p.name) + '</h2>' +
+          '<p class="modal-sub">Digite o PIN de 4 números</p>' +
+        '</div>' +
+        '<div class="pin-dots' + (m.error ? ' gentle-shake' : '') + '" id="pin-dots">' + dotsHtml + '</div>' +
+        (m.error ? '<div class="form-error">' + escapeHtml(m.error) + '</div>' : '<div class="form-error-spacer"></div>') +
+        '<div class="pin-keypad">' + keypadHtml + '</div>' +
+        '<div class="modal-actions">' +
+          '<button type="button" class="secondary-big-btn" id="pin-cancel-btn">VOLTAR</button>' +
+        '</div>' +
+      '</div>'
+    );
+  }
+
+  function submitPinEntry() {
+    var m = state.modal;
+    if (!m || m.type !== 'pin' || m.busy || m.pin.length !== 4) return;
+    m.busy = true;
+    m.error = '';
+    renderModalOverlay();
+
+    window.AppStorage.selectProfile(m.profile.id, m.pin).then(function () {
+      enterProfileMenu();
+    }, function (err) {
+      if (!state.modal || state.modal.type !== 'pin') return;
+      window.AppAudio.playEffect('mismatch');
+      state.modal.busy = false;
+      state.modal.pin = '';
+      state.modal.error = (err && err.message) || 'PIN incorreto. Tente de novo!';
+      renderModalOverlay();
+    });
+  }
+
+  function bindPinModalEvents(backdrop) {
+    backdrop.addEventListener('click', function (e) {
+      if (e.target === backdrop && !state.modal.busy) closeModal();
+    });
+
+    var cancelBtn = document.getElementById('pin-cancel-btn');
+    if (cancelBtn) {
+      cancelBtn.addEventListener('click', function () {
+        if (state.modal && !state.modal.busy) closeModal();
+      });
+    }
+
+    var keys = backdrop.querySelectorAll('.pin-key');
+    for (var i = 0; i < keys.length; i++) {
+      keys[i].addEventListener('click', function (e) {
+        var m = state.modal;
+        if (!m || m.type !== 'pin' || m.busy) return;
+        var act = e.currentTarget.getAttribute('data-pin-action');
+        var val = e.currentTarget.getAttribute('data-pin-val');
+        window.AppAudio.playEffect('tap');
+        m.error = '';
+        if (act === 'clear') {
+          m.pin = '';
+          renderModalOverlay();
+        } else if (act === 'back') {
+          m.pin = m.pin.slice(0, -1);
+          renderModalOverlay();
+        } else if (m.pin.length < 4) {
+          m.pin += val;
+          if (m.pin.length === 4) {
+            submitPinEntry();
+          } else {
+            renderModalOverlay();
+          }
+        }
+      });
+    }
+  }
+
+  function buildCreateProfileModalHtml(m) {
+    var legacyHtml = m.legacyCount > 0 && window.AppStorage.getMode() === 'server'
+      ? '<label class="form-check">' +
+          '<input type="checkbox" id="create-import-legacy"' + (m.importLegacy ? ' checked' : '') + '>' +
+          '<span>Trazer <strong>' + m.legacyCount + '</strong> figurinhas já salvas neste aparelho</span>' +
+        '</label>'
+      : '';
+
+    return (
+      '<div class="modal-card" role="dialog" aria-modal="true" aria-label="Novo perfil">' +
+        '<h2 class="modal-title">NOVO PERFIL</h2>' +
+        '<p class="modal-sub">Escolha um nome e um bichinho!</p>' +
+        '<div class="form-group">' +
+          '<label class="form-label" for="create-profile-name">NOME</label>' +
+          '<input type="text" id="create-profile-name" class="form-input" maxlength="24" placeholder="Ex: Maria, João..." value="' + escapeHtml(m.name) + '" autocomplete="off">' +
+        '</div>' +
+        '<div class="form-group">' +
+          '<span class="form-label">BICHINHO</span>' +
+          '<div class="avatar-picker-grid">' + renderAvatarPickerHtml(m.avatar) + '</div>' +
+        '</div>' +
+        '<label class="form-check">' +
+          '<input type="checkbox" id="create-use-pin"' + (m.usePin ? ' checked' : '') + '>' +
+          '<span>Proteger com PIN de 4 números (opcional)</span>' +
+        '</label>' +
+        (m.usePin
+          ? '<div class="form-group">' +
+              '<label class="form-label" for="create-pin-input">PIN (4 NÚMEROS)</label>' +
+              '<input type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" id="create-pin-input" class="form-input form-input-pin" placeholder="••••" value="' + escapeHtml(m.pin) + '" autocomplete="off">' +
+            '</div>'
+          : '') +
+        legacyHtml +
+        (m.error ? '<div class="form-error">' + escapeHtml(m.error) + '</div>' : '') +
+        '<div class="modal-actions">' +
+          '<button type="button" class="secondary-big-btn" id="create-cancel-btn"' + (m.busy ? ' disabled' : '') + '>CANCELAR</button>' +
+          '<button type="button" class="primary-big-btn" id="create-submit-btn"' + (m.busy ? ' disabled' : '') + '>' + (m.busy ? 'CRIANDO...' : 'CRIAR E JOGAR') + '</button>' +
+        '</div>' +
+      '</div>'
+    );
+  }
+
+  function bindCreateProfileModalEvents(backdrop) {
+    backdrop.addEventListener('click', function (e) {
+      if (e.target === backdrop && !state.modal.busy) closeModal();
+    });
+
+    var nameInput = document.getElementById('create-profile-name');
+    if (nameInput) {
+      nameInput.focus();
+      nameInput.addEventListener('input', function (e) {
+        if (state.modal) state.modal.name = e.target.value;
+      });
+    }
+
+    var avatarBtns = backdrop.querySelectorAll('.avatar-choice');
+    for (var i = 0; i < avatarBtns.length; i++) {
+      avatarBtns[i].addEventListener('click', function (e) {
+        if (!state.modal || state.modal.busy) return;
+        window.AppAudio.playEffect('tap');
+        state.modal.avatar = e.currentTarget.getAttribute('data-avatar-id');
+        renderModalOverlay();
+      });
+    }
+
+    var usePinEl = document.getElementById('create-use-pin');
+    if (usePinEl) {
+      usePinEl.addEventListener('change', function (e) {
+        if (!state.modal) return;
+        state.modal.usePin = !!e.target.checked;
+        if (!state.modal.usePin) state.modal.pin = '';
+        renderModalOverlay();
+      });
+    }
+
+    var pinInput = document.getElementById('create-pin-input');
+    if (pinInput) {
+      pinInput.addEventListener('input', function (e) {
+        var digits = e.target.value.replace(/\D/g, '').slice(0, 4);
+        e.target.value = digits;
+        if (state.modal) state.modal.pin = digits;
+      });
+    }
+
+    var legacyEl = document.getElementById('create-import-legacy');
+    if (legacyEl) {
+      legacyEl.addEventListener('change', function (e) {
+        if (state.modal) state.modal.importLegacy = !!e.target.checked;
+      });
+    }
+
+    document.getElementById('create-cancel-btn').addEventListener('click', function () {
+      if (state.modal && !state.modal.busy) closeModal();
+    });
+
+    document.getElementById('create-submit-btn').addEventListener('click', function () {
+      var m = state.modal;
+      if (!m || m.busy) return;
+      var trimmed = String(m.name || '').trim();
+      if (!trimmed || trimmed.length > 24) {
+        m.error = 'Digite um nome de 1 a 24 letras.';
+        renderModalOverlay();
+        return;
+      }
+      if (m.usePin && !/^\d{4}$/.test(m.pin)) {
+        m.error = 'O PIN precisa ter exatamente 4 números.';
+        renderModalOverlay();
+        return;
+      }
+
+      m.busy = true;
+      m.error = '';
+      renderModalOverlay();
+
+      window.AppStorage.createProfile({
+        name: trimmed,
+        avatar: m.avatar,
+        pin: m.usePin ? m.pin : '',
+        importLegacy: m.importLegacy
+      }).then(function () {
+        window.AppAudio.playEffect('celebrate');
+        enterProfileMenu();
+      }, function (err) {
+        if (!state.modal || state.modal.type !== 'create-profile') return;
+        state.modal.busy = false;
+        state.modal.error = (err && err.message) || 'Erro ao criar perfil.';
+        renderModalOverlay();
+      });
+    });
+  }
+
+  function buildEditProfileModalHtml(m) {
+    var pinSection = '';
+    if (!m.hasPin) {
+      pinSection =
+        '<div class="form-group">' +
+          '<label class="form-check">' +
+            '<input type="checkbox" id="edit-add-pin"' + (m.pinMode === 'set' ? ' checked' : '') + '>' +
+            '<span>Adicionar PIN de 4 números</span>' +
+          '</label>' +
+          (m.pinMode === 'set'
+            ? '<input type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" id="edit-new-pin" class="form-input form-input-pin" placeholder="Novo PIN (4 números)" value="' + escapeHtml(m.newPin) + '" autocomplete="off">'
+            : '') +
+        '</div>';
+    } else {
+      pinSection =
+        '<div class="form-group">' +
+          '<span class="form-label">SEGURANÇA (PIN ATIVO)</span>' +
+          '<div class="pin-mode-pills">' +
+            '<button type="button" class="pin-mode-btn' + (m.pinMode === 'keep' ? ' is-active' : '') + '" data-pin-mode="keep">Manter PIN</button>' +
+            '<button type="button" class="pin-mode-btn' + (m.pinMode === 'change' ? ' is-active' : '') + '" data-pin-mode="change">Trocar PIN</button>' +
+            '<button type="button" class="pin-mode-btn' + (m.pinMode === 'remove' ? ' is-active' : '') + '" data-pin-mode="remove">Remover PIN</button>' +
+          '</div>' +
+          (m.pinMode !== 'keep'
+            ? '<input type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" id="edit-current-pin" class="form-input form-input-pin" placeholder="PIN atual" value="' + escapeHtml(m.currentPin) + '" autocomplete="off">'
+            : '') +
+          (m.pinMode === 'change'
+            ? '<input type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" id="edit-new-pin" class="form-input form-input-pin" style="margin-top:8px;" placeholder="Novo PIN (4 números)" value="' + escapeHtml(m.newPin) + '" autocomplete="off">'
+            : '') +
+        '</div>';
+    }
+
+    var deleteZoneHtml = !m.deleteConfirm
+      ? '<button type="button" class="danger-link-btn" id="edit-delete-start">Excluir este perfil</button>'
+      : '<div class="danger-confirm-box">' +
+          '<p>Apagar este perfil e todas as figurinhas dele?</p>' +
+          (m.hasPin
+            ? '<input type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" id="edit-delete-pin" class="form-input form-input-pin" placeholder="Digite o PIN para excluir" value="' + escapeHtml(m.deletePin) + '" autocomplete="off">'
+            : '') +
+          '<div class="modal-actions">' +
+            '<button type="button" class="secondary-big-btn" id="edit-delete-cancel">NÃO APAGAR</button>' +
+            '<button type="button" class="danger-big-btn" id="edit-delete-confirm"' + (m.busy ? ' disabled' : '') + '>SIM, EXCLUIR</button>' +
+          '</div>' +
+        '</div>';
+
+    return (
+      '<div class="modal-card" role="dialog" aria-modal="true" aria-label="Editar perfil">' +
+        '<h2 class="modal-title">EDITAR PERFIL</h2>' +
+        '<div class="form-group">' +
+          '<label class="form-label" for="edit-profile-name">NOME</label>' +
+          '<input type="text" id="edit-profile-name" class="form-input" maxlength="24" value="' + escapeHtml(m.name) + '" autocomplete="off">' +
+        '</div>' +
+        '<div class="form-group">' +
+          '<span class="form-label">BICHINHO</span>' +
+          '<div class="avatar-picker-grid">' + renderAvatarPickerHtml(m.avatar) + '</div>' +
+        '</div>' +
+        pinSection +
+        (m.error ? '<div class="form-error">' + escapeHtml(m.error) + '</div>' : '') +
+        '<div class="modal-actions">' +
+          '<button type="button" class="secondary-big-btn" id="edit-cancel-btn"' + (m.busy ? ' disabled' : '') + '>CANCELAR</button>' +
+          '<button type="button" class="primary-big-btn" id="edit-save-btn"' + (m.busy ? ' disabled' : '') + '>' + (m.busy ? 'SALVANDO...' : 'SALVAR') + '</button>' +
+        '</div>' +
+        '<div class="danger-zone">' + deleteZoneHtml + '</div>' +
+      '</div>'
+    );
+  }
+
+  function bindEditProfileModalEvents(backdrop) {
+    backdrop.addEventListener('click', function (e) {
+      if (e.target === backdrop && !state.modal.busy) closeModal();
+    });
+
+    var nameInput = document.getElementById('edit-profile-name');
+    if (nameInput) {
+      nameInput.addEventListener('input', function (e) {
+        if (state.modal) state.modal.name = e.target.value;
+      });
+    }
+
+    var avatarBtns = backdrop.querySelectorAll('.avatar-choice');
+    for (var i = 0; i < avatarBtns.length; i++) {
+      avatarBtns[i].addEventListener('click', function (e) {
+        if (!state.modal || state.modal.busy) return;
+        window.AppAudio.playEffect('tap');
+        state.modal.avatar = e.currentTarget.getAttribute('data-avatar-id');
+        renderModalOverlay();
+      });
+    }
+
+    var addPinEl = document.getElementById('edit-add-pin');
+    if (addPinEl) {
+      addPinEl.addEventListener('change', function (e) {
+        if (!state.modal) return;
+        state.modal.pinMode = e.target.checked ? 'set' : 'keep';
+        state.modal.newPin = '';
+        renderModalOverlay();
+      });
+    }
+
+    var modeBtns = backdrop.querySelectorAll('[data-pin-mode]');
+    for (var j = 0; j < modeBtns.length; j++) {
+      modeBtns[j].addEventListener('click', function (e) {
+        if (!state.modal || state.modal.busy) return;
+        state.modal.pinMode = e.currentTarget.getAttribute('data-pin-mode');
+        state.modal.currentPin = '';
+        state.modal.newPin = '';
+        state.modal.error = '';
+        renderModalOverlay();
+      });
+    }
+
+    var curPinEl = document.getElementById('edit-current-pin');
+    if (curPinEl) {
+      curPinEl.addEventListener('input', function (e) {
+        var digits = e.target.value.replace(/\D/g, '').slice(0, 4);
+        e.target.value = digits;
+        if (state.modal) state.modal.currentPin = digits;
+      });
+    }
+
+    var newPinEl = document.getElementById('edit-new-pin');
+    if (newPinEl) {
+      newPinEl.addEventListener('input', function (e) {
+        var digits = e.target.value.replace(/\D/g, '').slice(0, 4);
+        e.target.value = digits;
+        if (state.modal) state.modal.newPin = digits;
+      });
+    }
+
+    var delPinEl = document.getElementById('edit-delete-pin');
+    if (delPinEl) {
+      delPinEl.addEventListener('input', function (e) {
+        var digits = e.target.value.replace(/\D/g, '').slice(0, 4);
+        e.target.value = digits;
+        if (state.modal) state.modal.deletePin = digits;
+      });
+    }
+
+    document.getElementById('edit-cancel-btn').addEventListener('click', function () {
+      if (state.modal && !state.modal.busy) closeModal();
+    });
+
+    document.getElementById('edit-save-btn').addEventListener('click', function () {
+      var m = state.modal;
+      if (!m || m.busy) return;
+      var trimmed = String(m.name || '').trim();
+      if (!trimmed || trimmed.length > 24) {
+        m.error = 'Digite um nome de 1 a 24 letras.';
+        renderModalOverlay();
+        return;
+      }
+
+      var payload = { name: trimmed, avatar: m.avatar };
+      if (m.pinMode === 'set' || m.pinMode === 'change') {
+        if (!/^\d{4}$/.test(m.newPin)) {
+          m.error = 'O novo PIN precisa ter 4 números.';
+          renderModalOverlay();
+          return;
+        }
+        payload.pin = m.newPin;
+      }
+      if (m.pinMode === 'remove') {
+        payload.removePin = true;
+      }
+      if (m.hasPin && (m.pinMode === 'change' || m.pinMode === 'remove')) {
+        if (!/^\d{4}$/.test(m.currentPin)) {
+          m.error = 'Informe o PIN atual de 4 números.';
+          renderModalOverlay();
+          return;
+        }
+        payload.currentPin = m.currentPin;
+      }
+
+      m.busy = true;
+      m.error = '';
+      renderModalOverlay();
+
+      window.AppStorage.updateActiveProfile(payload).then(function () {
+        state.modal = null;
+        render();
+      }, function (err) {
+        if (!state.modal || state.modal.type !== 'edit-profile') return;
+        state.modal.busy = false;
+        state.modal.error = (err && err.message) || 'Não foi possível salvar.';
+        renderModalOverlay();
+      });
+    });
+
+    var delStart = document.getElementById('edit-delete-start');
+    if (delStart) {
+      delStart.addEventListener('click', function () {
+        if (!state.modal || state.modal.busy) return;
+        state.modal.deleteConfirm = true;
+        state.modal.error = '';
+        renderModalOverlay();
+      });
+    }
+
+    var delCancel = document.getElementById('edit-delete-cancel');
+    if (delCancel) {
+      delCancel.addEventListener('click', function () {
+        if (!state.modal || state.modal.busy) return;
+        state.modal.deleteConfirm = false;
+        state.modal.deletePin = '';
+        renderModalOverlay();
+      });
+    }
+
+    var delConfirm = document.getElementById('edit-delete-confirm');
+    if (delConfirm) {
+      delConfirm.addEventListener('click', function () {
+        var m = state.modal;
+        if (!m || m.busy) return;
+        if (m.hasPin && !/^\d{4}$/.test(m.deletePin)) {
+          m.error = 'Digite o PIN de 4 números para excluir.';
+          renderModalOverlay();
+          return;
+        }
+        m.busy = true;
+        m.error = '';
+        renderModalOverlay();
+
+        window.AppStorage.deleteActiveProfile(m.deletePin).then(function () {
+          openProfilesScreen();
+        }, function (err) {
+          if (!state.modal || state.modal.type !== 'edit-profile') return;
+          state.modal.busy = false;
+          state.modal.error = (err && err.message) || 'Não foi possível excluir.';
+          renderModalOverlay();
+        });
+      });
+    }
+  }
+
+  document.addEventListener('keydown', function (e) {
+    var m = state.modal;
+    if (!m) return;
+    if (e.key === 'Escape' && !m.busy) {
+      closeModal();
+      return;
+    }
+    if (m.type === 'pin' && !m.busy) {
+      if (/^[0-9]$/.test(e.key)) {
+        if (m.pin.length < 4) {
+          m.error = '';
+          m.pin += e.key;
+          if (m.pin.length === 4) {
+            submitPinEntry();
+          } else {
+            renderModalOverlay();
+          }
+        }
+      } else if (e.key === 'Backspace') {
+        m.error = '';
+        m.pin = m.pin.slice(0, -1);
+        renderModalOverlay();
+      }
+    }
+  });
+
   document.addEventListener('DOMContentLoaded', function () {
     var unlockOnce = function () {
       window.AppAudio.unlock();
@@ -1174,6 +1929,37 @@
     };
     document.addEventListener('pointerdown', unlockOnce);
     document.addEventListener('click', unlockOnce);
+
+    window.AppStorage.setSessionExpiredListener(function () {
+      openProfilesScreen('Sua sessão expirou. Escolha o perfil novamente.');
+    });
+
+    window.AppStorage.setSyncErrorListener(function (msg) {
+      if (state.syncWarning !== (msg || '')) {
+        state.syncWarning = msg || '';
+        renderSyncBanner();
+      }
+    });
+
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden && (state.screen === 'menu' || state.screen === 'album')) {
+        window.AppStorage.refreshActiveProfile().then(function (res) {
+          if (res && (state.screen === 'menu' || state.screen === 'album')) {
+            render();
+          }
+        });
+      }
+    });
+
     render();
+    window.AppStorage.init().then(function (res) {
+      if (res && res.profile) {
+        enterProfileMenu();
+      } else {
+        openProfilesScreen();
+      }
+    }, function () {
+      openProfilesScreen();
+    });
   });
 })();

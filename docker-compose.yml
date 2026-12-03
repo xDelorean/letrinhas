@@ -1,0 +1,11 @@
+services:
+  letrinhas:
+    build: .
+    ports:
+      - "8000:8000"
+    volumes:
+      - letrinhas_data:/app/data
+    restart: unless-stopped
+
+volumes:
+  letrinhas_data:

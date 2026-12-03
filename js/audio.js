@@ -9,6 +9,15 @@
   var pendingTimers = [];
   var cachedVoice = null;
   var speakingListener = null;
+  var speechPrimed = false;
+
+  // Chromium pode descartar speak() chamado logo após cancel().
+  var CANCEL_SETTLE_MS = 45;
+  // Tempo máximo aguardando o TTS começar (vozes remotas podem demorar a carregar).
+  var START_GUARD_MS = 4000;
+  // Efeitos que só conseguiram tocar muito depois do pedido são descartados,
+  // para não "despejar" vários sons acumulados quando o AudioContext destravar.
+  var MAX_EFFECT_DELAY_MS = 400;
 
   var PENTATONIC_FREQS = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66];
 
@@ -54,7 +63,7 @@
     CO: 'co',
     DA: 'da',
     DO: 'do',
-    DRA: 'drá',
+    DRA: 'dra',
     ES: 'es',
     FLOR: 'flor',
     FO: 'fo',
@@ -164,7 +173,7 @@
     fogo: ['fo', 'go'],
     gota: ['go', 'ta'],
     raio: ['rai', 'o'],
-    pedra: ['pe', 'drá'],
+    pedra: ['pe', 'dra'],
     estrela: ['es', 'trê', 'la'],
     folha: ['fo', 'lha'],
     onda: ['on', 'da'],
@@ -172,16 +181,54 @@
     cacto: ['cac', 'to']
   };
 
+  function noop() {}
+
   function isSoundEnabled() {
     if (!window.AppStorage) return true;
     var data = window.AppStorage.load();
     return data && data.settings ? data.settings.soundEnabled !== false : true;
   }
 
+  // ---------------------------------------------------------------------------
+  // Timers (todos cancelados em stop())
+  // ---------------------------------------------------------------------------
+
+  function removeTimerId(id) {
+    var i = pendingTimers.indexOf(id);
+    if (i !== -1) pendingTimers.splice(i, 1);
+  }
+
+  function scheduleTimer(fn, delayMs) {
+    var id = window.setTimeout(function () {
+      removeTimerId(id);
+      fn();
+    }, delayMs);
+    pendingTimers.push(id);
+    return id;
+  }
+
+  function cancelTimer(id) {
+    if (id === null || id === undefined) return;
+    window.clearTimeout(id);
+    removeTimerId(id);
+  }
+
+  function clearTimers() {
+    for (var i = 0; i < pendingTimers.length; i++) {
+      window.clearTimeout(pendingTimers[i]);
+    }
+    pendingTimers = [];
+  }
+
+  // ---------------------------------------------------------------------------
+  // Efeitos sonoros (Web Audio)
+  // ---------------------------------------------------------------------------
+
   function getAudioContext() {
     if (!isSoundEnabled()) return null;
     var Ctx = window.AudioContext || window.webkitAudioContext;
     if (!Ctx) return null;
+    if (audioCtx && audioCtx.state === 'closed') audioCtx = null;
     if (!audioCtx) {
       try {
         audioCtx = new Ctx();
@@ -189,8 +236,10 @@
         return null;
       }
     }
-    if (audioCtx.state === 'suspended' && audioCtx.resume) {
-      audioCtx.resume().catch(function () {});
+    // 'suspended' (autoplay) ou 'interrupted' (iOS após ligação/segundo plano)
+    if (audioCtx.state !== 'running' && audioCtx.resume) {
+      var p = audioCtx.resume();
+      if (p && p.catch) p.catch(noop);
     }
     return audioCtx;
   }
@@ -213,27 +262,56 @@
     osc.connect(gain);
     gain.connect(ctx.destination);
 
+    osc.onended = function () {
+      try {
+        osc.disconnect();
+        gain.disconnect();
+      } catch (e) {
+        // Ignore
+      }
+    };
+
     osc.start(now);
     osc.stop(now + duration + 0.02);
   }
+
+  function runEffectTones(ctx, name, stepIndex) {
+    if (name === 'tap') {
+      playTone(ctx, 440, 0, 0.06, 'sine', 0.14, 520);
+    } else if (name === 'snap') {
+      var idx = Math.max(0, Math.min(PENTATONIC_FREQS.length - 1, stepIndex || 0));
+      var freq = PENTATONIC_FREQS[idx];
+      playTone(ctx, freq, 0, 0.16, 'triangle', 0.24);
+      playTone(ctx, freq * 2, 0.02, 0.12, 'sine', 0.08);
+    } else if (name === 'mismatch') {
+      playTone(ctx, 220, 0, 0.14, 'triangle', 0.16, 175);
+    } else if (name === 'hint') {
+      playTone(ctx, 659.25, 0, 0.11, 'sine', 0.18);
+      playTone(ctx, 880.0, 0.09, 0.16, 'sine', 0.18);
+    } else if (name === 'celebrate') {
+      playTone(ctx, 523.25, 0, 0.12, 'triangle', 0.22);
+      playTone(ctx, 659.25, 0.09, 0.12, 'triangle', 0.22);
+      playTone(ctx, 783.99, 0.18, 0.13, 'triangle', 0.24);
+      playTone(ctx, 1046.5, 0.27, 0.30, 'sine', 0.24);
+    } else if (name === 'roundComplete') {
+      playTone(ctx, 523.25, 0, 0.11, 'triangle', 0.22);
+      playTone(ctx, 659.25, 0.09, 0.11, 'triangle', 0.22);
+      playTone(ctx, 783.99, 0.18, 0.11, 'triangle', 0.22);
+      playTone(ctx, 1046.5, 0.27, 0.18, 'triangle', 0.24);
+      playTone(ctx, 880.0, 0.42, 0.12, 'triangle', 0.20);
+      playTone(ctx, 1046.5, 0.54, 0.40, 'sine', 0.24);
+      playTone(ctx, 523.25, 0.54, 0.40, 'sine', 0.12);
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Voz (speechSynthesis)
+  // ---------------------------------------------------------------------------
 
   function notifySpeaking(active) {
     if (typeof speakingListener === 'function') {
       speakingListener(!!active);
     }
-  }
-
-  function clearTimers() {
-    for (var i = 0; i < pendingTimers.length; i++) {
-      window.clearTimeout(pendingTimers[i]);
-    }
-    pendingTimers = [];
-  }
-
-  function scheduleTimer(fn, delayMs) {
-    var id = window.setTimeout(fn, delayMs);
-    pendingTimers.push(id);
-    return id;
   }
 
   function pickPtBrVoice() {
@@ -270,10 +348,35 @@
     return cachedVoice;
   }
 
-  if (window.speechSynthesis && window.speechSynthesis.addEventListener) {
-    window.speechSynthesis.addEventListener('voiceschanged', function () {
+  (function watchVoices() {
+    var synth = window.speechSynthesis;
+    if (!synth) return;
+    var handler = function () {
       pickPtBrVoice();
-    });
+    };
+    if (synth.addEventListener) {
+      synth.addEventListener('voiceschanged', handler);
+    } else {
+      synth.onvoiceschanged = handler;
+    }
+  })();
+
+  // iOS Safari só libera speechSynthesis após um speak() dentro de um gesto do
+  // usuário. Sem isso, a fala automática (Ditado Mágico / "Falar ao abrir"),
+  // disparada via setTimeout, pode ficar muda na primeira palavra.
+  function primeSpeech() {
+    if (speechPrimed) return;
+    var synth = window.speechSynthesis;
+    if (!synth || typeof window.SpeechSynthesisUtterance !== 'function') return;
+    speechPrimed = true;
+    try {
+      var u = new window.SpeechSynthesisUtterance(' ');
+      u.lang = 'pt-BR';
+      u.volume = 0;
+      synth.speak(u);
+    } catch (e) {
+      // Ignore
+    }
   }
 
   function stopSpeechAndAudio() {
@@ -281,16 +384,21 @@
     clearTimers();
     activeUtterance = null;
     if (currentAudioEl) {
+      var el = currentAudioEl;
+      currentAudioEl = null;
+      el.onended = null;
+      el.onerror = null;
       try {
-        currentAudioEl.pause();
-        currentAudioEl.currentTime = 0;
+        el.pause();
+        el.currentTime = 0;
       } catch (e) {
         // Ignore
       }
-      currentAudioEl = null;
     }
     var synth = window.speechSynthesis;
-    if (synth && synth.cancel && (synth.speaking || synth.pending)) {
+    if (synth && synth.cancel) {
+      // Cancela sempre: alguns navegadores (Safari) reportam speaking/pending
+      // como false logo após speak(), o que deixava a fala anterior "vazar".
       try {
         synth.cancel();
         lastCancelTime = Date.now();
@@ -301,8 +409,20 @@
     notifySpeaking(false);
   }
 
+  // Estimativa folgada da duração de uma fala curta, usada só como rede de
+  // segurança para navegadores que não disparam onend.
+  function estimateSpeechMs(text, rate) {
+    return Math.round(1200 + (String(text).length * 160) / (rate || 1));
+  }
+
+  /**
+   * Fala um texto curto. Contrato de onDone:
+   *  - chamado quando a fala termina (ou é pulada porque o som está mudo);
+   *  - NUNCA chamado se a fala for interrompida por stop() / nova fala.
+   */
   function speakUtterance(text, rate, token, onDone) {
-    if (!isSoundEnabled() || token !== speechToken) {
+    if (token !== speechToken) return;
+    if (!isSoundEnabled()) {
       if (onDone) onDone();
       return;
     }
@@ -325,19 +445,30 @@
     }
 
     var finished = false;
+    var guardId = null;
+
     function finishOnce() {
       if (finished) return;
       finished = true;
+      cancelTimer(guardId);
       if (activeUtterance === utter) activeUtterance = null;
       if (onDone && token === speechToken) onDone();
     }
 
+    utter.onstart = function () {
+      if (finished) return;
+      // A fala começou: troca a espera de "início" por uma baseada no tamanho.
+      cancelTimer(guardId);
+      guardId = scheduleTimer(finishOnce, estimateSpeechMs(text, utter.rate));
+    };
     utter.onend = finishOnce;
     utter.onerror = finishOnce;
+    // Mantém referência viva: no Chrome, utterances coletadas pelo GC podem
+    // nunca disparar onend.
     activeUtterance = utter;
 
-    // Fallback guard in case a browser forgets to fire onend
-    scheduleTimer(finishOnce, 3200);
+    // Rede de segurança caso o navegador não dispare onstart/onend.
+    guardId = scheduleTimer(finishOnce, START_GUARD_MS);
 
     function startSpeak() {
       if (token !== speechToken) {
@@ -352,52 +483,139 @@
       }
     }
 
-    // Chromium can drop speak() if called immediately after cancel()
     var elapsedSinceCancel = Date.now() - lastCancelTime;
-    if (elapsedSinceCancel < 45) {
-      scheduleTimer(startSpeak, 45 - elapsedSinceCancel);
+    if (elapsedSinceCancel < CANCEL_SETTLE_MS) {
+      scheduleTimer(startSpeak, CANCEL_SETTLE_MS - elapsedSinceCancel);
     } else {
       startSpeak();
     }
   }
 
+  function wordToSpeech(wordObj) {
+    return String(wordObj.word || wordObj.id || '').toLowerCase();
+  }
+
+  function syllableToSpeech(syl) {
+    var key = String(syl || '').toUpperCase();
+    return SYLLABLE_MAP[key] || key.toLowerCase();
+  }
+
+  function getSpeechSyllables(wordObj) {
+    var list = WORD_SYLLABLE_SPEECH[wordObj.id];
+    if (list) return list;
+    if (!Array.isArray(wordObj.syllables)) return null;
+    var out = [];
+    for (var i = 0; i < wordObj.syllables.length; i++) {
+      out.push(syllableToSpeech(wordObj.syllables[i]));
+    }
+    return out;
+  }
+
   function playRecordedOrTtsWord(wordObj, token, onDone) {
-    if (!isSoundEnabled() || token !== speechToken || !wordObj) {
+    if (token !== speechToken || !wordObj) return;
+    if (!isSoundEnabled()) {
       if (onDone) onDone();
       return;
     }
 
+    var text = wordToSpeech(wordObj);
+
     if (wordObj.audio && typeof wordObj.audio === 'string') {
+      var el;
+      var settled = false;
+
+      // onerror e a rejeição de play() costumam disparar JUNTOS numa falha de
+      // carregamento; sem esta trava a palavra seria falada duas vezes.
+      var fallbackToTts = function () {
+        if (settled) return;
+        settled = true;
+        if (el) {
+          el.onended = null;
+          el.onerror = null;
+        }
+        if (currentAudioEl === el) currentAudioEl = null;
+        if (token !== speechToken) return;
+        speakUtterance(text, 0.88, token, onDone);
+      };
+
       try {
-        var el = new window.Audio(wordObj.audio);
+        el = new window.Audio(wordObj.audio);
         currentAudioEl = el;
         el.onended = function () {
+          if (settled) return;
+          settled = true;
           if (currentAudioEl === el) currentAudioEl = null;
           if (onDone && token === speechToken) onDone();
         };
-        el.onerror = function () {
-          if (currentAudioEl === el) currentAudioEl = null;
-          speakUtterance(wordObj.word.toLowerCase(), 0.88, token, onDone);
-        };
+        el.onerror = fallbackToTts;
         var p = el.play();
-        if (p && p.catch) {
-          p.catch(function () {
-            if (currentAudioEl === el) currentAudioEl = null;
-            speakUtterance(wordObj.word.toLowerCase(), 0.88, token, onDone);
-          });
-        }
+        if (p && p.catch) p.catch(fallbackToTts);
         return;
       } catch (e) {
-        currentAudioEl = null;
+        if (currentAudioEl === el) currentAudioEl = null;
+        settled = true;
       }
     }
 
-    speakUtterance(wordObj.word.toLowerCase(), 0.88, token, onDone);
+    speakUtterance(text, 0.88, token, onDone);
+  }
+
+  // Fala sílabas em sequência, com pausa entre elas.
+  function speakSyllableSequence(syllables, rate, pauseMs, token, onDone) {
+    var idx = 0;
+    function next() {
+      if (token !== speechToken) return;
+      if (idx >= syllables.length) {
+        onDone();
+        return;
+      }
+      var syl = syllables[idx];
+      idx += 1;
+      speakUtterance(syl, rate, token, function () {
+        if (token !== speechToken) return;
+        if (idx < syllables.length) {
+          scheduleTimer(next, pauseMs);
+        } else {
+          onDone();
+        }
+      });
+    }
+    next();
+  }
+
+  // Prepara uma fala de palavra: interrompe o que estiver tocando, acende o
+  // indicador "falando" e devolve o token + um finalizador idempotente.
+  function beginWordSpeech(wordObj, onDone) {
+    if (!isSoundEnabled() || !wordObj) {
+      if (onDone) onDone();
+      return null;
+    }
+    stopSpeechAndAudio();
+    var token = speechToken;
+    var done = false;
+    notifySpeaking(true);
+    return {
+      token: token,
+      finish: function () {
+        if (done || token !== speechToken) return;
+        done = true;
+        notifySpeaking(false);
+        if (onDone) onDone();
+      }
+    };
+  }
+
+  if (document && document.addEventListener) {
+    // Evita que a fala continue com o app em segundo plano (troca de aba/app).
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) stopSpeechAndAudio();
+    });
   }
 
   window.AppAudio = {
     unlock: function () {
       getAudioContext();
+      primeSpeech();
       pickPtBrVoice();
     },
 
@@ -411,167 +629,69 @@
       var ctx = getAudioContext();
       if (!ctx) return;
 
-      function runTones() {
-        if (name === 'tap') {
-          playTone(ctx, 440, 0, 0.06, 'sine', 0.14, 520);
-        } else if (name === 'snap') {
-          var idx = Math.max(0, Math.min(PENTATONIC_FREQS.length - 1, stepIndex || 0));
-          var freq = PENTATONIC_FREQS[idx];
-          playTone(ctx, freq, 0, 0.16, 'triangle', 0.24);
-          playTone(ctx, freq * 2, 0.02, 0.12, 'sine', 0.08);
-        } else if (name === 'mismatch') {
-          playTone(ctx, 220, 0, 0.14, 'triangle', 0.16, 175);
-        } else if (name === 'hint') {
-          playTone(ctx, 659.25, 0, 0.11, 'sine', 0.18);
-          playTone(ctx, 880.0, 0.09, 0.16, 'sine', 0.18);
-        } else if (name === 'celebrate') {
-          playTone(ctx, 523.25, 0, 0.12, 'triangle', 0.22);
-          playTone(ctx, 659.25, 0.09, 0.12, 'triangle', 0.22);
-          playTone(ctx, 783.99, 0.18, 0.13, 'triangle', 0.24);
-          playTone(ctx, 1046.5, 0.27, 0.30, 'sine', 0.24);
-        } else if (name === 'roundComplete') {
-          playTone(ctx, 523.25, 0, 0.11, 'triangle', 0.22);
-          playTone(ctx, 659.25, 0.09, 0.11, 'triangle', 0.22);
-          playTone(ctx, 783.99, 0.18, 0.11, 'triangle', 0.22);
-          playTone(ctx, 1046.5, 0.27, 0.18, 'triangle', 0.24);
-          playTone(ctx, 880.0, 0.42, 0.12, 'triangle', 0.20);
-          playTone(ctx, 1046.5, 0.54, 0.40, 'sine', 0.24);
-          playTone(ctx, 523.25, 0.54, 0.40, 'sine', 0.12);
-        }
+      if (ctx.state === 'running') {
+        runEffectTones(ctx, name, stepIndex);
+        return;
       }
 
-      if (ctx.state === 'suspended' && ctx.resume) {
-        ctx.resume().then(runTones).catch(function () {});
-      } else {
-        runTones();
+      if (!ctx.resume) return;
+      var requestedAt = Date.now();
+      var p = ctx.resume();
+      if (p && p.then) {
+        p.then(function () {
+          if (Date.now() - requestedAt <= MAX_EFFECT_DELAY_MS && isSoundEnabled()) {
+            runEffectTones(ctx, name, stepIndex);
+          }
+        }).catch(noop);
       }
     },
 
     speakLetter: function (ch) {
       if (!isSoundEnabled()) return;
       stopSpeechAndAudio();
-      var token = speechToken;
       var key = String(ch || '').toUpperCase();
-      var spoken = LETTER_MAP[key] || key.toLowerCase();
-      speakUtterance(spoken, 0.90, token);
+      speakUtterance(LETTER_MAP[key] || key.toLowerCase(), 0.90, speechToken);
     },
 
     speakSyllable: function (syl) {
       if (!isSoundEnabled()) return;
       stopSpeechAndAudio();
-      var token = speechToken;
-      var key = String(syl || '').toUpperCase();
-      var spoken = SYLLABLE_MAP[key] || key.toLowerCase();
-      speakUtterance(spoken, 0.90, token);
+      speakUtterance(syllableToSpeech(syl), 0.90, speechToken);
     },
 
+    // Palavra inteira (áudio gravado, se houver; senão TTS).
     speakWord: function (wordObj, onDone) {
-      if (!isSoundEnabled() || !wordObj) {
-        if (onDone) onDone();
-        return;
-      }
-      stopSpeechAndAudio();
-      var token = speechToken;
-      notifySpeaking(true);
-      playRecordedOrTtsWord(wordObj, token, function () {
-        if (token === speechToken) notifySpeaking(false);
-        if (onDone) onDone();
-      });
+      var s = beginWordSpeech(wordObj, onDone);
+      if (!s) return;
+      playRecordedOrTtsWord(wordObj, s.token, s.finish);
     },
 
+    // Sílaba por sílaba, devagar (botão "devagar" / tartaruga).
     speakWordSlow: function (wordObj, onDone) {
-      if (!isSoundEnabled() || !wordObj) {
-        if (onDone) onDone();
+      var s = beginWordSpeech(wordObj, onDone);
+      if (!s) return;
+      var syllables = getSpeechSyllables(wordObj);
+      if (!syllables || syllables.length <= 1) {
+        speakUtterance(wordToSpeech(wordObj), 0.72, s.token, s.finish);
         return;
       }
-      stopSpeechAndAudio();
-      var token = speechToken;
-      notifySpeaking(true);
-
-      var speechSyllables = WORD_SYLLABLE_SPEECH[wordObj.id];
-      if (!speechSyllables && Array.isArray(wordObj.syllables)) {
-        speechSyllables = [];
-        for (var i = 0; i < wordObj.syllables.length; i++) {
-          var s = String(wordObj.syllables[i]).toUpperCase();
-          speechSyllables.push(SYLLABLE_MAP[s] || s.toLowerCase());
-        }
-      }
-
-      if (!speechSyllables || speechSyllables.length <= 1) {
-        speakUtterance(wordObj.word.toLowerCase(), 0.72, token, function () {
-          if (token === speechToken) notifySpeaking(false);
-          if (onDone) onDone();
-        });
-        return;
-      }
-
-      var idx = 0;
-      function speakNextSlow() {
-        if (token !== speechToken) return;
-        if (idx < speechSyllables.length) {
-          var currentSyl = speechSyllables[idx];
-          idx += 1;
-          speakUtterance(currentSyl, 0.78, token, function () {
-            if (token !== speechToken) return;
-            if (idx < speechSyllables.length) {
-              scheduleTimer(speakNextSlow, 320);
-            } else {
-              if (token === speechToken) notifySpeaking(false);
-              if (onDone) onDone();
-            }
-          });
-        }
-      }
-
-      speakNextSlow();
+      speakSyllableSequence(syllables, 0.78, 320, s.token, s.finish);
     },
 
+    // Comemoração: sílabas e depois a palavra inteira.
     speakWordCelebration: function (wordObj, onDone) {
-      if (!isSoundEnabled() || !wordObj) {
-        if (onDone) onDone();
+      var s = beginWordSpeech(wordObj, onDone);
+      if (!s) return;
+      var syllables = getSpeechSyllables(wordObj);
+      if (!syllables || syllables.length <= 1) {
+        playRecordedOrTtsWord(wordObj, s.token, s.finish);
         return;
       }
-      stopSpeechAndAudio();
-      var token = speechToken;
-      notifySpeaking(true);
-
-      var speechSyllables = WORD_SYLLABLE_SPEECH[wordObj.id];
-      if (!speechSyllables && Array.isArray(wordObj.syllables)) {
-        speechSyllables = [];
-        for (var i = 0; i < wordObj.syllables.length; i++) {
-          var s = String(wordObj.syllables[i]).toUpperCase();
-          speechSyllables.push(SYLLABLE_MAP[s] || s.toLowerCase());
-        }
-      }
-
-      if (!speechSyllables || speechSyllables.length <= 1) {
-        playRecordedOrTtsWord(wordObj, token, function () {
-          if (token === speechToken) notifySpeaking(false);
-          if (onDone) onDone();
-        });
-        return;
-      }
-
-      var idx = 0;
-      function speakNextSyllable() {
-        if (token !== speechToken) return;
-        if (idx < speechSyllables.length) {
-          var currentSyl = speechSyllables[idx];
-          idx += 1;
-          speakUtterance(currentSyl, 0.84, token, function () {
-            if (token !== speechToken) return;
-            var pause = idx < speechSyllables.length ? 260 : 340;
-            scheduleTimer(speakNextSyllable, pause);
-          });
-        } else {
-          playRecordedOrTtsWord(wordObj, token, function () {
-            if (token === speechToken) notifySpeaking(false);
-            if (onDone) onDone();
-          });
-        }
-      }
-
-      speakNextSyllable();
+      speakSyllableSequence(syllables, 0.84, 260, s.token, function () {
+        scheduleTimer(function () {
+          playRecordedOrTtsWord(wordObj, s.token, s.finish);
+        }, 340);
+      });
     }
   };
 })();

@@ -1,0 +1,225 @@
+import concurrent.futures
+import json
+from pathlib import Path
+import sys
+import tempfile
+import threading
+import unittest
+import urllib.error
+import urllib.request
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import server as srv
+
+
+class LetrinhasServerTests(unittest.TestCase):
+    def setUp(self):
+        self.tmpdir = tempfile.TemporaryDirectory()
+        self.db_path = Path(self.tmpdir.name) / 'test.db'
+        self.httpd = srv.create_server(host='127.0.0.1', port=0, db_path=str(self.db_path))
+        self.port = self.httpd.server_address[1]
+        self.base = f'http://127.0.0.1:{self.port}'
+        self.thread = threading.Thread(target=self.httpd.serve_forever, daemon=True)
+        self.thread.start()
+
+    def tearDown(self):
+        self.httpd.shutdown()
+        self.httpd.server_close()
+        self.thread.join(timeout=3)
+        self.tmpdir.cleanup()
+
+    def request(self, method, path, body=None, token=None):
+        url = self.base + path
+        headers = {}
+        data = None
+        if body is not None:
+            data = json.dumps(body).encode('utf-8')
+            headers['Content-Type'] = 'application/json'
+        if token:
+            headers['Authorization'] = f'Bearer {token}'
+        req = urllib.request.Request(url, data=data, headers=headers, method=method)
+        try:
+            with urllib.request.urlopen(req, timeout=5) as resp:
+                raw = resp.read()
+                ctype = resp.headers.get('Content-Type', '')
+                parsed = json.loads(raw.decode('utf-8')) if 'application/json' in ctype else raw.decode('utf-8', errors='replace')
+                return resp.status, parsed
+        except urllib.error.HTTPError as err:
+            raw = err.read()
+            ctype = err.headers.get('Content-Type', '')
+            parsed = json.loads(raw.decode('utf-8')) if 'application/json' in ctype else raw.decode('utf-8', errors='replace')
+            code = err.code
+            err.close()
+            return code, parsed
+
+    def test_health_and_static_allowlist(self):
+        st, body = self.request('GET', '/api/health')
+        self.assertEqual(st, 200)
+        self.assertTrue(body['ok'])
+
+        st, html = self.request('GET', '/')
+        self.assertEqual(st, 200)
+        self.assertIn('Letrinhas', html)
+
+        st, js_body = self.request('GET', '/js/app.js')
+        self.assertEqual(st, 200)
+        self.assertIn('AppStorage', js_body)
+
+        for forbidden in ('/server.py', '/data/letrinhas.db', '/../etc/passwd', '/js/../server.py', '/.gitignore'):
+            st, _ = self.request('GET', forbidden)
+            self.assertEqual(st, 404, f'Deveria bloquear {forbidden}')
+
+    def test_create_list_and_validations(self):
+        for bad in (
+            {'name': '   ', 'avatar': 'gato'},
+            {'name': 'Ana', 'avatar': 'dinossauro'},
+            {'name': 'Ana', 'avatar': 'gato', 'pin': '123'},
+            {'name': 'Ana', 'avatar': 'gato', 'pin': 'abcd'},
+        ):
+            st, _ = self.request('POST', '/api/profiles', body=bad)
+            self.assertEqual(st, 400)
+
+        st, res = self.request('POST', '/api/profiles', body={'name': 'Alice', 'avatar': 'coruja'})
+        self.assertEqual(st, 201)
+        self.assertEqual(res['profile']['name'], 'Alice')
+        self.assertFalse(res['profile']['hasPin'])
+        self.assertTrue(res['token'])
+
+        st, lst = self.request('GET', '/api/profiles')
+        self.assertEqual(st, 200)
+        self.assertEqual(len(lst['profiles']), 1)
+        self.assertEqual(lst['profiles'][0]['unlockedCount'], 0)
+
+    def test_pin_verification_and_rate_limit(self):
+        st, created = self.request('POST', '/api/profiles', body={'name': 'Pedro', 'avatar': 'urso', 'pin': '2468'})
+        self.assertEqual(st, 201)
+        pid = created['profile']['id']
+        self.assertTrue(created['profile']['hasPin'])
+
+        # Sem PIN ou PIN errado -> 403 até 5 tentativas, 6ª -> 429
+        for i in range(5):
+            st, _ = self.request('POST', f'/api/profiles/{pid}/select', body={'pin': '0000'})
+            self.assertEqual(st, 403, f'Tentativa {i+1}')
+
+        st, res = self.request('POST', f'/api/profiles/{pid}/select', body={'pin': '2468'})
+        self.assertEqual(st, 429)
+        self.assertIn('Muitas tentativas', res['error'])
+
+        # Limpa janela artificialmente e confirma sucesso com PIN correto
+        self.httpd.limiter._failures.clear()
+        st, res = self.request('POST', f'/api/profiles/{pid}/select', body={'pin': '2468'})
+        self.assertEqual(st, 200)
+        self.assertEqual(res['profile']['id'], pid)
+
+    def test_concurrent_multi_user_isolation(self):
+        _, a = self.request('POST', '/api/profiles', body={'name': 'Luna', 'avatar': 'gato'})
+        _, b = self.request('POST', '/api/profiles', body={'name': 'Theo', 'avatar': 'sapo'})
+        tok_a, tok_b = a['token'], b['token']
+
+        words_a = ['gato', 'pato', 'sapo', 'vaca', 'foca', 'rato', 'lobo', 'urso']
+        words_b = ['uva', 'bolo', 'pera', 'ovo', 'sopa', 'suco', 'bola', 'casa']
+
+        def worker(tok, wlist, lowercase_val):
+            for w in wlist:
+                st, _ = self.request('POST', '/api/me/unlock', body={'wordId': w, 'modeId': 'build-word'}, token=tok)
+                if st != 200:
+                    return f'unlock failed {st}'
+            st, _ = self.request('PATCH', '/api/me/settings', body={'settings': {'lowercase': lowercase_val}}, token=tok)
+            if st != 200:
+                return f'settings failed {st}'
+            return 'ok'
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+            futs = [
+                pool.submit(worker, tok_a, words_a[:4], True),
+                pool.submit(worker, tok_a, words_a[4:], True),
+                pool.submit(worker, tok_b, words_b[:4], False),
+                pool.submit(worker, tok_b, words_b[4:], False),
+            ]
+            for f in futs:
+                self.assertEqual(f.result(), 'ok')
+
+        _, me_a = self.request('GET', '/api/me', token=tok_a)
+        _, me_b = self.request('GET', '/api/me', token=tok_b)
+        self.assertEqual(set(me_a['data']['unlocked'].keys()), set(words_a))
+        self.assertEqual(set(me_b['data']['unlocked'].keys()), set(words_b))
+        self.assertTrue(me_a['data']['settings']['lowercase'])
+        self.assertFalse(me_b['data']['settings']['lowercase'])
+
+    def test_unlock_modes_count_and_reset_isolation(self):
+        _, a = self.request('POST', '/api/profiles', body={'name': 'Bia', 'avatar': 'foca'})
+        _, b = self.request('POST', '/api/profiles', body={'name': 'Leo', 'avatar': 'lobo'})
+        tok_a, tok_b = a['token'], b['token']
+
+        st, r1 = self.request('POST', '/api/me/unlock', body={'wordId': 'gato', 'modeId': 'missing-letter'}, token=tok_a)
+        self.assertEqual(st, 200)
+        self.assertTrue(r1['isNew'])
+        self.assertEqual(r1['entry']['count'], 1)
+
+        st, r2 = self.request('POST', '/api/me/unlock', body={'wordId': 'gato', 'modeId': 'missing-letter'}, token=tok_a)
+        self.assertEqual(st, 200)
+        self.assertFalse(r2['isNew'])
+        self.assertEqual(r2['entry']['count'], 2)
+        self.assertEqual(r2['entry']['modes'], ['missing-letter'])
+
+        self.request('POST', '/api/me/unlock', body={'wordId': 'gato', 'modeId': 'dictation'}, token=tok_a)
+        self.request('POST', '/api/me/unlock', body={'wordId': 'sol', 'modeId': 'read-match'}, token=tok_b)
+
+        st, reset_a = self.request('POST', '/api/me/reset-progress', body={}, token=tok_a)
+        self.assertEqual(st, 200)
+        self.assertEqual(reset_a['data']['unlocked'], {})
+
+        _, me_b = self.request('GET', '/api/me', token=tok_b)
+        self.assertIn('sol', me_b['data']['unlocked'])
+
+    def test_update_profile_pin_revokes_other_sessions_and_delete(self):
+        _, p1 = self.request('POST', '/api/profiles', body={'name': 'Nina', 'avatar': 'tucano', 'pin': '1111'})
+        pid = p1['profile']['id']
+        tok1 = p1['token']
+
+        _, s2 = self.request('POST', f'/api/profiles/{pid}/select', body={'pin': '1111'})
+        tok2 = s2['token']
+
+        # Trocar PIN sem currentPin -> 403
+        st, _ = self.request('PATCH', '/api/me/profile', body={'pin': '2222'}, token=tok1)
+        self.assertEqual(st, 403)
+
+        # Trocar PIN com currentPin -> 200 e revoga tok2
+        st, upd = self.request('PATCH', '/api/me/profile', body={'name': 'Nina S.', 'currentPin': '1111', 'pin': '2222'}, token=tok1)
+        self.assertEqual(st, 200)
+        self.assertEqual(upd['profile']['name'], 'Nina S.')
+
+        st, _ = self.request('GET', '/api/me', token=tok2)
+        self.assertEqual(st, 401)
+        st, _ = self.request('GET', '/api/me', token=tok1)
+        self.assertEqual(st, 200)
+
+        # Excluir com PIN errado -> 403; certo -> 200 e invalida tok1
+        st, _ = self.request('DELETE', '/api/me', body={'pin': '1111'}, token=tok1)
+        self.assertEqual(st, 403)
+        st, _ = self.request('DELETE', '/api/me', body={'pin': '2222'}, token=tok1)
+        self.assertEqual(st, 200)
+        st, _ = self.request('GET', '/api/me', token=tok1)
+        self.assertEqual(st, 401)
+
+    def test_import_legacy(self):
+        _, p = self.request('POST', '/api/profiles', body={'name': 'Dani', 'avatar': 'zebra'})
+        tok = p['token']
+        st, res = self.request('POST', '/api/me/import', body={
+            'unlocked': {
+                'gato': {'modes': ['build-word', 'invalid-mode'], 'count': 3},
+                'BAD ID!': {'modes': ['build-word'], 'count': 1},
+            },
+            'settings': {'lowercase': True, 'selectedCategory': 'animais', 'unknown': 123},
+        }, token=tok)
+        self.assertEqual(st, 200)
+        self.assertIn('gato', res['data']['unlocked'])
+        self.assertEqual(res['data']['unlocked']['gato']['modes'], ['build-word'])
+        self.assertEqual(res['data']['unlocked']['gato']['count'], 3)
+        self.assertNotIn('BAD ID!', res['data']['unlocked'])
+        self.assertTrue(res['data']['settings']['lowercase'])
+        self.assertEqual(res['data']['settings']['selectedCategory'], 'animais')
+
+
+if __name__ == '__main__':
+    unittest.main()
