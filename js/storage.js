@@ -30,7 +30,8 @@
         extraLetters: false,
         soundEnabled: true,
         autoSpeak: false,
-        selectedCategory: 'todos'
+        selectedCategory: 'todos',
+        selectedLevel: 'todos'
       }
     };
   }
@@ -60,6 +61,10 @@
       if (typeof raw.settings.soundEnabled === 'boolean') base.settings.soundEnabled = raw.settings.soundEnabled;
       if (typeof raw.settings.autoSpeak === 'boolean') base.settings.autoSpeak = raw.settings.autoSpeak;
       if (typeof raw.settings.selectedCategory === 'string') base.settings.selectedCategory = raw.settings.selectedCategory;
+      var lvl = raw.settings.selectedLevel;
+      if (lvl === 'todos' || lvl === '1' || lvl === '2' || lvl === '3') {
+        base.settings.selectedLevel = lvl;
+      }
     }
 
     return base;

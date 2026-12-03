@@ -57,6 +57,7 @@
     hintLevel: 0,
     activeDragCleanup: null,
     albumCategory: 'todos',
+    albumLevel: 'todos',
     confirmReset: false,
     roundPuzzle: null,
     profiles: [],
@@ -103,18 +104,44 @@
     return cats[0];
   }
 
-  function getPoolForMode(modeId, categoryId) {
+  function getLevelInfo(levelId) {
+    var lvls = window.AppLevels || [];
+    var target = String(levelId || 'todos');
+    for (var i = 0; i < lvls.length; i++) {
+      if (String(lvls[i].id) === target) return lvls[i];
+    }
+    return lvls[0];
+  }
+
+  function getLevelStats(data, levelId, categoryId) {
+    var total = 0;
+    var unlocked = 0;
+    var unlockedMap = (data && data.unlocked) || {};
+    for (var i = 0; i < window.AppWords.length; i++) {
+      var w = window.AppWords[i];
+      var catOk = !categoryId || categoryId === 'todos' || w.category === categoryId;
+      var lvlOk = !levelId || levelId === 'todos' || String(w.level) === String(levelId);
+      if (catOk && lvlOk) {
+        total += 1;
+        if (unlockedMap[w.id]) unlocked += 1;
+      }
+    }
+    return { unlocked: unlocked, total: total };
+  }
+
+  function getPoolForMode(modeId, categoryId, levelId) {
     var pool = window.AppWords.filter(function (w) {
       var catOk = categoryId === 'todos' || w.category === categoryId;
+      var lvlOk = !levelId || levelId === 'todos' || String(w.level) === String(levelId);
       var sylOk = modeId !== 'build-syllables' || w.syllables.length >= 2;
-      return catOk && sylOk;
+      return catOk && lvlOk && sylOk;
     });
     return pool;
   }
 
-  function pickRoundWords(modeId, categoryId) {
+  function pickRoundWords(modeId, categoryId, levelId) {
     var data = window.AppStorage.load();
-    var pool = getPoolForMode(modeId, categoryId);
+    var pool = getPoolForMode(modeId, categoryId, levelId);
 
     var unlearned = [];
     var learned = [];
@@ -128,13 +155,24 @@
       }
     }
 
-    var combined = window.AppWordHelpers.shuffle(unlearned).concat(window.AppWordHelpers.shuffle(learned));
+    var orderedUnlearned;
+    if (!levelId || levelId === 'todos') {
+      // Progressão automática: prioriza não aprendidas do nível 1, depois 2, depois 3.
+      var l1 = window.AppWordHelpers.shuffle(unlearned.filter(function (w) { return w.level === 1; }));
+      var l2 = window.AppWordHelpers.shuffle(unlearned.filter(function (w) { return w.level === 2; }));
+      var l3 = window.AppWordHelpers.shuffle(unlearned.filter(function (w) { return w.level === 3; }));
+      orderedUnlearned = l1.concat(l2, l3);
+    } else {
+      orderedUnlearned = window.AppWordHelpers.shuffle(unlearned);
+    }
+
+    var combined = orderedUnlearned.concat(window.AppWordHelpers.shuffle(learned));
     return combined.slice(0, Math.min(5, combined.length));
   }
 
   function startMode(modeId) {
     var data = window.AppStorage.load();
-    var words = pickRoundWords(modeId, data.settings.selectedCategory);
+    var words = pickRoundWords(modeId, data.settings.selectedCategory, data.settings.selectedLevel);
     if (words.length === 0) return;
 
     state.screen = 'game';
@@ -306,6 +344,7 @@
     state.modal = null;
     state.screen = 'menu';
     state.albumCategory = 'todos';
+    state.albumLevel = 'todos';
     state.confirmReset = false;
     state.profilesError = '';
     render();
@@ -424,6 +463,7 @@
     var totalWords = window.AppWords.length;
     var unlockedCount = Object.keys(data.unlocked).length;
     var selectedCat = data.settings.selectedCategory || 'todos';
+    var selectedLevel = data.settings.selectedLevel || 'todos';
     var activeProfile = window.AppStorage.getActiveProfile();
     var profilePillHtml = activeProfile
       ? '<button type="button" class="profile-pill" id="switch-profile-btn" title="Trocar de jogador">' +
@@ -439,6 +479,23 @@
         '<button type="button" class="cat-chip' + active + '" data-cat="' + cat.id + '" ' +
         'style="--chip-color:' + cat.color + '; --chip-bg:' + cat.bg + '">' +
         escapeHtml(cat.label) +
+        '</button>'
+      );
+    }).join('');
+
+    var levelChipsHtml = (window.AppLevels || []).map(function (lvl) {
+      var active = String(lvl.id) === String(selectedLevel) ? ' is-active' : '';
+      var countBadge = '';
+      if (lvl.id !== 'todos') {
+        var st = getLevelStats(data, lvl.id, selectedCat);
+        var doneMark = st.total > 0 && st.unlocked === st.total ? ' ✓' : '';
+        countBadge = ' <span class="level-chip-count">(' + st.unlocked + '/' + st.total + doneMark + ')</span>';
+      }
+      return (
+        '<button type="button" class="cat-chip' + active + '" data-level="' + lvl.id + '" ' +
+        'title="' + escapeHtml(lvl.title || '') + '" ' +
+        'style="--chip-color:' + lvl.color + '; --chip-bg:' + lvl.bg + '">' +
+        escapeHtml(lvl.label) + countBadge +
         '</button>'
       );
     }).join('');
@@ -489,6 +546,11 @@
           '<div class="cat-chips">' + catChipsHtml + '</div>' +
         '</section>' +
 
+        '<section class="category-bar level-bar" aria-label="Escolher nível">' +
+          '<span class="bar-label">NÍVEL:</span>' +
+          '<div class="cat-chips">' + levelChipsHtml + '</div>' +
+        '</section>' +
+
         '<main class="mode-grid" aria-label="Modos de jogo">' +
           modeCardsHtml +
         '</main>' +
@@ -535,12 +597,22 @@
       render();
     });
 
-    var catButtons = appEl.querySelectorAll('.cat-chip');
+    var catButtons = appEl.querySelectorAll('.cat-chip[data-cat]');
     for (var i = 0; i < catButtons.length; i++) {
       catButtons[i].addEventListener('click', function (e) {
         window.AppAudio.playEffect('tap');
         var catId = e.currentTarget.getAttribute('data-cat');
         window.AppStorage.updateSetting('selectedCategory', catId);
+        render();
+      });
+    }
+
+    var levelButtons = appEl.querySelectorAll('.cat-chip[data-level]');
+    for (var l = 0; l < levelButtons.length; l++) {
+      levelButtons[l].addEventListener('click', function (e) {
+        window.AppAudio.playEffect('tap');
+        var lvlId = e.currentTarget.getAttribute('data-level');
+        window.AppStorage.updateSetting('selectedLevel', lvlId);
         render();
       });
     }
@@ -738,12 +810,18 @@
   }
 
   function renderPictureCard(wordObj, catInfo) {
+    var lvlInfo = getLevelInfo(wordObj.level);
     return (
       '<div class="picture-card" id="picture-card">' +
         '<div class="picture-card-top">' +
-          '<span class="cat-badge" style="color:' + catInfo.color + '; background:' + catInfo.bg + '">' +
-            escapeHtml(catInfo.label) +
-          '</span>' +
+          '<div class="picture-badges">' +
+            '<span class="cat-badge" style="color:' + catInfo.color + '; background:' + catInfo.bg + '">' +
+              escapeHtml(catInfo.label) +
+            '</span>' +
+            '<span class="level-badge" style="color:' + lvlInfo.color + '; background:' + lvlInfo.bg + '">' +
+              escapeHtml(lvlInfo.shortLabel) +
+            '</span>' +
+          '</div>' +
           '<button type="button" class="speak-btn" id="speak-word-btn" title="Ouvir palavra">' +
             window.AppIcons.speaker +
             '<span>OUVIR</span>' +
@@ -758,6 +836,7 @@
 
   function buildDictationHtml(wordObj, catInfo) {
     var p = state.roundPuzzle;
+    var lvlInfo = getLevelInfo(wordObj.level);
     var slotsHtml = p.expected.map(function (ch, idx) {
       return (
         '<div class="word-slot" data-slot-index="' + idx + '" data-expected="' + escapeHtml(ch) + '">' +
@@ -776,9 +855,14 @@
 
     return (
       '<div class="picture-card dictation-card" id="picture-card">' +
-        '<span class="cat-badge" style="color:' + catInfo.color + '; background:' + catInfo.bg + '">' +
-          escapeHtml(catInfo.label) +
-        '</span>' +
+        '<div class="picture-badges">' +
+          '<span class="cat-badge" style="color:' + catInfo.color + '; background:' + catInfo.bg + '">' +
+            escapeHtml(catInfo.label) +
+          '</span>' +
+          '<span class="level-badge" style="color:' + lvlInfo.color + '; background:' + lvlInfo.bg + '">' +
+            escapeHtml(lvlInfo.shortLabel) +
+          '</span>' +
+        '</div>' +
         '<div class="illustration-box is-clickable is-mystery" id="illustration-box" title="Toque para ouvir">' +
           window.AppIcons.mysteryBox +
         '</div>' +
@@ -1245,8 +1329,20 @@
       );
     }).join('');
 
+    var levelChipsHtml = (window.AppLevels || []).map(function (lvl) {
+      var active = String(lvl.id) === String(state.albumLevel) ? ' is-active' : '';
+      return (
+        '<button type="button" class="cat-chip' + active + '" data-album-level="' + lvl.id + '" ' +
+        'style="--chip-color:' + lvl.color + '; --chip-bg:' + lvl.bg + '">' +
+        escapeHtml(lvl.label) +
+        '</button>'
+      );
+    }).join('');
+
     var filteredWords = window.AppWords.filter(function (w) {
-      return state.albumCategory === 'todos' || w.category === state.albumCategory;
+      var catOk = state.albumCategory === 'todos' || w.category === state.albumCategory;
+      var lvlOk = state.albumLevel === 'todos' || String(w.level) === String(state.albumLevel);
+      return catOk && lvlOk;
     });
 
     var cardsHtml = filteredWords.map(function (w) {
@@ -1254,6 +1350,8 @@
       var unlocked = !!entry;
       var syllablesLabel = w.syllables.join(' • ');
       var starsCount = unlocked ? entry.modes.length : 0;
+      var lvlInfo = getLevelInfo(w.level);
+      var levelBadge = '<span class="sticker-level-badge" style="color:' + lvlInfo.color + '; background:' + lvlInfo.bg + '">N' + w.level + '</span>';
       var starsHtml = '';
       if (unlocked) {
         for (var s = 0; s < starsCount; s++) {
@@ -1264,6 +1362,7 @@
       if (unlocked) {
         return (
           '<button type="button" class="sticker-card is-unlocked" data-sticker-id="' + w.id + '" title="Clique para ouvir">' +
+            levelBadge +
             '<span class="sticker-audio-badge" aria-hidden="true">' + window.AppIcons.speaker + '</span>' +
             '<div class="sticker-art">' + window.AppIllustrations[w.id] + '</div>' +
             '<div class="sticker-word case-sensitive">' + escapeHtml(w.word) + '</div>' +
@@ -1275,6 +1374,7 @@
 
       return (
         '<div class="sticker-card is-locked">' +
+          levelBadge +
           '<div class="sticker-art">' + window.AppIllustrations[w.id] + '</div>' +
           '<div class="sticker-word case-sensitive">???</div>' +
           '<div class="sticker-syllables case-sensitive">BLOQUEADA</div>' +
@@ -1312,6 +1412,11 @@
           '<div class="cat-chips">' + catChipsHtml + '</div>' +
         '</section>' +
 
+        '<section class="category-bar level-bar">' +
+          '<span class="bar-label">NÍVEL:</span>' +
+          '<div class="cat-chips">' + levelChipsHtml + '</div>' +
+        '</section>' +
+
         '<main class="album-grid">' + cardsHtml + '</main>' +
 
         '<footer class="album-footer">' +
@@ -1338,6 +1443,15 @@
       filterBtns[i].addEventListener('click', function (e) {
         window.AppAudio.playEffect('tap');
         state.albumCategory = e.currentTarget.getAttribute('data-album-cat');
+        render();
+      });
+    }
+
+    var albumLvlBtns = appEl.querySelectorAll('[data-album-level]');
+    for (var lv = 0; lv < albumLvlBtns.length; lv++) {
+      albumLvlBtns[lv].addEventListener('click', function (e) {
+        window.AppAudio.playEffect('tap');
+        state.albumLevel = e.currentTarget.getAttribute('data-album-level');
         render();
       });
     }

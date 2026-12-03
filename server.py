@@ -29,6 +29,7 @@ VALID_MODES = (
     'missing-letter', 'build-word', 'build-syllables', 'read-match', 'dictation',
 )
 VALID_CATEGORIES = ('todos', 'animais', 'comidas', 'objetos', 'natureza')
+VALID_LEVELS = ('todos', '1', '2', '3')
 DEFAULT_SETTINGS = {
     'vowelColors': True,
     'lowercase': False,
@@ -36,6 +37,7 @@ DEFAULT_SETTINGS = {
     'soundEnabled': True,
     'autoSpeak': False,
     'selectedCategory': 'todos',
+    'selectedLevel': 'todos',
 }
 
 PIN_RE = re.compile(r'^\d{4}$')
@@ -90,6 +92,9 @@ def normalize_settings(raw, base=None):
     cat = raw.get('selectedCategory')
     if isinstance(cat, str) and cat in VALID_CATEGORIES:
         out['selectedCategory'] = cat
+    lvl = raw.get('selectedLevel')
+    if isinstance(lvl, str) and lvl in VALID_LEVELS:
+        out['selectedLevel'] = lvl
     return out
 
 

@@ -220,6 +220,24 @@ class LetrinhasServerTests(unittest.TestCase):
         self.assertTrue(res['data']['settings']['lowercase'])
         self.assertEqual(res['data']['settings']['selectedCategory'], 'animais')
 
+    def test_selected_level_setting_and_level3_unlock(self):
+        _, p = self.request('POST', '/api/profiles', body={'name': 'Lia', 'avatar': 'coruja'})
+        tok = p['token']
+        self.assertEqual(p['data']['settings']['selectedLevel'], 'todos')
+
+        st, res = self.request('PATCH', '/api/me/settings', body={'settings': {'selectedLevel': '3'}}, token=tok)
+        self.assertEqual(st, 200)
+        self.assertEqual(res['settings']['selectedLevel'], '3')
+
+        st, res_bad = self.request('PATCH', '/api/me/settings', body={'settings': {'selectedLevel': '99'}}, token=tok)
+        self.assertEqual(st, 200)
+        self.assertEqual(res_bad['settings']['selectedLevel'], '3')
+
+        for wid in ('leao', 'maca', 'passaro'):
+            st, unl = self.request('POST', '/api/me/unlock', body={'wordId': wid, 'modeId': 'dictation'}, token=tok)
+            self.assertEqual(st, 200)
+            self.assertTrue(unl['isNew'])
+
 
 if __name__ == '__main__':
     unittest.main()

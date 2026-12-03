@@ -952,6 +952,558 @@
       '<circle cx="108" cy="76" r="3.5" fill="#14532D"/>' +
       '<path d="M95 85 Q100 90 105 85" fill="none" stroke="#14532D" stroke-width="2.5" stroke-linecap="round"/>',
       '#FEF3C7'
+    ),
+
+    leao: svg(
+      // Mane
+      '<circle cx="100" cy="96" r="56" fill="#D97706" stroke="#92400E" stroke-width="4"/>' +
+      '<circle cx="56" cy="64" r="14" fill="#D97706"/>' +
+      '<circle cx="144" cy="64" r="14" fill="#D97706"/>' +
+      '<circle cx="100" cy="42" r="14" fill="#D97706"/>' +
+      '<circle cx="56" cy="128" r="14" fill="#D97706"/>' +
+      '<circle cx="144" cy="128" r="14" fill="#D97706"/>' +
+      // Ears
+      '<circle cx="66" cy="56" r="13" fill="#FBBF24" stroke="#92400E" stroke-width="3.5"/>' +
+      '<circle cx="134" cy="56" r="13" fill="#FBBF24" stroke="#92400E" stroke-width="3.5"/>' +
+      // Face
+      '<circle cx="100" cy="98" r="38" fill="#FCD34D" stroke="#B45309" stroke-width="3.5"/>' +
+      '<ellipse cx="100" cy="112" rx="18" ry="13" fill="#FEF3C7"/>' +
+      // Eyes
+      '<circle cx="84" cy="88" r="6" fill="#1F2937"/>' +
+      '<circle cx="116" cy="88" r="6" fill="#1F2937"/>' +
+      '<circle cx="86" cy="86" r="2" fill="#FFFFFF"/>' +
+      '<circle cx="118" cy="86" r="2" fill="#FFFFFF"/>' +
+      // Nose & Smile
+      '<polygon points="93,102 107,102 100,110" fill="#92400E"/>' +
+      '<path d="M100 110 Q93 118 87 114 M100 110 Q107 118 113 114" fill="none" stroke="#78350F" stroke-width="3" stroke-linecap="round"/>',
+      '#FEF3C7'
+    ),
+
+    coelho: svg(
+      // Long ears
+      '<ellipse cx="76" cy="54" rx="14" ry="38" transform="rotate(-10 76 54)" fill="#F8FAFC" stroke="#64748B" stroke-width="4"/>' +
+      '<ellipse cx="124" cy="54" rx="14" ry="38" transform="rotate(10 124 54)" fill="#F8FAFC" stroke="#64748B" stroke-width="4"/>' +
+      '<ellipse cx="76" cy="56" rx="7" ry="26" transform="rotate(-10 76 56)" fill="#FDA4AF"/>' +
+      '<ellipse cx="124" cy="56" rx="7" ry="26" transform="rotate(10 124 56)" fill="#FDA4AF"/>' +
+      // Body & Head
+      '<ellipse cx="100" cy="148" rx="36" ry="26" fill="#FFFFFF" stroke="#64748B" stroke-width="4"/>' +
+      '<circle cx="100" cy="108" r="38" fill="#FFFFFF" stroke="#64748B" stroke-width="4"/>' +
+      // Eyes & Cheeks
+      '<circle cx="84" cy="102" r="6" fill="#1F2937"/>' +
+      '<circle cx="116" cy="102" r="6" fill="#1F2937"/>' +
+      '<circle cx="86" cy="100" r="2" fill="#FFFFFF"/>' +
+      '<circle cx="118" cy="100" r="2" fill="#FFFFFF"/>' +
+      '<circle cx="70" cy="114" r="6" fill="#FCA5A5" opacity="0.7"/>' +
+      '<circle cx="130" cy="114" r="6" fill="#FCA5A5" opacity="0.7"/>' +
+      // Nose & Whiskers
+      '<polygon points="94,114 106,114 100,120" fill="#FB7185"/>' +
+      '<path d="M100 120 Q94 127 89 124 M100 120 Q106 127 111 124" fill="none" stroke="#475569" stroke-width="2.5" stroke-linecap="round"/>',
+      '#FCE7F3'
+    ),
+
+    galinha: svg(
+      // Comb
+      '<path d="M84 54 Q88 34 100 44 Q108 30 118 46 Q128 38 126 56 Z" fill="#EF4444" stroke="#991B1B" stroke-width="3.5" stroke-linejoin="round"/>' +
+      // Body & Tail
+      '<path d="M52 118 Q40 94 58 88 Q64 106 72 114 Z" fill="#FDE68A" stroke="#B45309" stroke-width="3.5"/>' +
+      '<ellipse cx="102" cy="126" rx="46" ry="38" fill="#FFFBEB" stroke="#B45309" stroke-width="4"/>' +
+      // Head
+      '<circle cx="106" cy="82" r="28" fill="#FFFBEB" stroke="#B45309" stroke-width="4"/>' +
+      // Wing
+      '<path d="M86 120 Q116 112 126 134 Q106 148 84 134 Z" fill="#FDE68A" stroke="#B45309" stroke-width="3.5"/>' +
+      // Beak & Wattle
+      '<polygon points="130,78 152,85 130,92" fill="#F97316" stroke="#9A3412" stroke-width="3" stroke-linejoin="round"/>' +
+      '<circle cx="128" cy="96" r="6" fill="#EF4444" stroke="#991B1B" stroke-width="2.5"/>' +
+      // Eye
+      '<circle cx="114" cy="76" r="5.5" fill="#1F2937"/>' +
+      '<circle cx="115.5" cy="74.5" r="2" fill="#FFFFFF"/>' +
+      // Feet
+      '<path d="M90 164 L90 176 M82 176 L98 176 M114 164 L114 176 M106 176 L122 176" stroke="#EA580C" stroke-width="4" stroke-linecap="round"/>',
+      '#FEF3C7'
+    ),
+
+    passaro: svg(
+      // Branch
+      '<path d="M28 158 Q100 148 172 156" fill="none" stroke="#92400E" stroke-width="10" stroke-linecap="round"/>' +
+      // Tail
+      '<polygon points="64,126 32,140 44,114" fill="#0284C7" stroke="#075985" stroke-width="3.5" stroke-linejoin="round"/>' +
+      // Body
+      '<ellipse cx="102" cy="116" rx="42" ry="32" fill="#38BDF8" stroke="#0369A1" stroke-width="4"/>' +
+      // Belly
+      '<ellipse cx="112" cy="126" rx="24" ry="18" fill="#E0F2FE"/>' +
+      // Wing
+      '<path d="M74 108 Q106 94 114 120 Q90 132 72 120 Z" fill="#0EA5E9" stroke="#0369A1" stroke-width="3.5"/>' +
+      // Head
+      '<circle cx="126" cy="82" r="26" fill="#38BDF8" stroke="#0369A1" stroke-width="4"/>' +
+      // Beak
+      '<polygon points="150,78 172,84 150,92" fill="#FACC15" stroke="#B45309" stroke-width="3" stroke-linejoin="round"/>' +
+      // Eye
+      '<circle cx="134" cy="76" r="5.5" fill="#1F2937"/>' +
+      '<circle cx="135.5" cy="74.5" r="2" fill="#FFFFFF"/>' +
+      // Legs
+      '<path d="M96 146 L96 154 M112 146 L112 154" stroke="#D97706" stroke-width="4" stroke-linecap="round"/>',
+      '#E0F2FE'
+    ),
+
+    maca: svg(
+      // Stem & Leaf
+      '<path d="M100 58 Q100 38 110 30" fill="none" stroke="#78350F" stroke-width="6" stroke-linecap="round"/>' +
+      '<path d="M104 48 Q128 32 140 46 Q124 62 104 48 Z" fill="#4ADE80" stroke="#15803D" stroke-width="3.5"/>' +
+      // Apple body
+      '<path d="M100 62 C72 52 42 74 44 112 C46 146 72 170 92 166 C98 164 102 164 108 166 C128 170 154 146 156 112 C158 74 128 52 100 62 Z" fill="#EF4444" stroke="#991B1B" stroke-width="4.5"/>' +
+      // Shine
+      '<path d="M64 84 Q58 102 64 118" fill="none" stroke="#FCA5A5" stroke-width="6" stroke-linecap="round"/>',
+      '#FEE2E2'
+    ),
+
+    cafe: svg(
+      // Steam
+      '<path d="M74 56 Q68 42 78 30 M96 52 Q90 38 100 26 M118 56 Q112 42 122 30" fill="none" stroke="#94A3B8" stroke-width="4" stroke-linecap="round"/>' +
+      // Saucer
+      '<ellipse cx="96" cy="156" rx="58" ry="14" fill="#F8FAFC" stroke="#475569" stroke-width="4"/>' +
+      // Handle
+      '<path d="M138 84 Q166 84 166 108 Q166 130 136 130" fill="none" stroke="#475569" stroke-width="10" stroke-linecap="round"/>' +
+      '<path d="M138 84 Q166 84 166 108 Q166 130 136 130" fill="none" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round"/>' +
+      // Cup
+      '<path d="M52 72 L140 72 L132 138 Q128 152 96 152 Q64 152 60 138 Z" fill="#FFFFFF" stroke="#475569" stroke-width="4" stroke-linejoin="round"/>' +
+      // Coffee top
+      '<ellipse cx="96" cy="72" rx="44" ry="11" fill="#78350F" stroke="#451A03" stroke-width="3.5"/>',
+      '#FEF3C7'
+    ),
+
+    pessego: svg(
+      // Stem & Leaf
+      '<path d="M100 56 L100 36" fill="none" stroke="#78350F" stroke-width="6" stroke-linecap="round"/>' +
+      '<path d="M100 48 Q126 30 142 46 Q124 64 100 48 Z" fill="#4ADE80" stroke="#15803D" stroke-width="3.5"/>' +
+      // Peach body
+      '<path d="M100 62 C68 54 44 82 48 118 C52 150 80 168 100 168 C120 168 148 150 152 118 C156 82 132 54 100 62 Z" fill="#FB923C" stroke="#C2410C" stroke-width="4.5"/>' +
+      '<path d="M100 64 Q88 110 100 166" fill="none" stroke="#EA580C" stroke-width="3.5" stroke-linecap="round"/>' +
+      '<circle cx="74" cy="96" r="12" fill="#FDBA74" opacity="0.7"/>',
+      '#FFEDD5'
+    ),
+
+    milho: svg(
+      // Cob
+      '<ellipse cx="100" cy="88" rx="30" ry="56" fill="#FACC15" stroke="#B45309" stroke-width="4"/>' +
+      // Kernel grid lines
+      '<path d="M84 46 L84 128 M100 34 L100 136 M116 46 L116 128 M74 68 L126 68 M72 90 L128 90 M74 112 L126 112" stroke="#D97706" stroke-width="2.5" opacity="0.65"/>' +
+      // Husks
+      '<path d="M72 86 Q44 124 88 168 Q78 134 86 106 Z" fill="#4ADE80" stroke="#15803D" stroke-width="4" stroke-linejoin="round"/>' +
+      '<path d="M128 86 Q156 124 112 168 Q122 134 114 106 Z" fill="#22C55E" stroke="#15803D" stroke-width="4" stroke-linejoin="round"/>' +
+      '<path d="M84 124 Q100 144 116 124 L108 168 L92 168 Z" fill="#86EFAC" stroke="#15803D" stroke-width="3.5" stroke-linejoin="round"/>',
+      '#FEF9C3'
+    ),
+
+    chave: svg(
+      '<g transform="rotate(-30 100 100)">' +
+      // Key bow
+      '<circle cx="66" cy="100" r="28" fill="#FACC15" stroke="#B45309" stroke-width="4.5"/>' +
+      '<circle cx="66" cy="100" r="11" fill="#FEF9C3" stroke="#B45309" stroke-width="3.5"/>' +
+      // Blade & teeth
+      '<rect x="92" y="92" width="68" height="16" rx="6" fill="#FACC15" stroke="#B45309" stroke-width="4"/>' +
+      '<rect x="128" y="108" width="12" height="16" rx="3" fill="#FACC15" stroke="#B45309" stroke-width="3.5"/>' +
+      '<rect x="146" y="108" width="12" height="22" rx="3" fill="#FACC15" stroke="#B45309" stroke-width="3.5"/>' +
+      '</g>',
+      '#FEF3C7'
+    ),
+
+    chapeu: svg(
+      // Brim
+      '<ellipse cx="100" cy="134" rx="74" ry="22" fill="#FDE047" stroke="#B45309" stroke-width="4.5"/>' +
+      // Crown
+      '<path d="M58 130 L68 68 Q100 54 132 68 L142 130 Q100 142 58 130 Z" fill="#FACC15" stroke="#B45309" stroke-width="4.5" stroke-linejoin="round"/>' +
+      // Ribbon
+      '<path d="M61 114 Q100 124 139 114 L141 128 Q100 138 59 128 Z" fill="#EF4444" stroke="#991B1B" stroke-width="3"/>',
+      '#FEF9C3'
+    ),
+
+    oculos: svg(
+      // Temples
+      '<path d="M40 94 L56 70 Q64 62 72 68 M160 94 L144 70 Q136 62 128 68" fill="none" stroke="#1E293B" stroke-width="6" stroke-linecap="round"/>' +
+      // Bridge
+      '<path d="M88 104 Q100 94 112 104" fill="none" stroke="#1D4ED8" stroke-width="7" stroke-linecap="round"/>' +
+      // Left & Right frames
+      '<circle cx="64" cy="108" r="28" fill="#BAE6FD" stroke="#1D4ED8" stroke-width="7"/>' +
+      '<circle cx="136" cy="108" r="28" fill="#BAE6FD" stroke="#1D4ED8" stroke-width="7"/>' +
+      // Glare
+      '<path d="M50 96 L64 88 M122 96 L136 88" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round"/>',
+      '#E0F2FE'
+    ),
+
+    torre: svg(
+      // Flag
+      '<line x1="100" y1="26" x2="100" y2="54" stroke="#475569" stroke-width="4" stroke-linecap="round"/>' +
+      '<polygon points="100,26 130,36 100,46" fill="#EF4444" stroke="#991B1B" stroke-width="2.5" stroke-linejoin="round"/>' +
+      // Roof
+      '<polygon points="62,80 100,48 138,80" fill="#FB7185" stroke="#9F1239" stroke-width="4" stroke-linejoin="round"/>' +
+      // Tower body
+      '<rect x="68" y="80" width="64" height="86" rx="4" fill="#E2E8F0" stroke="#475569" stroke-width="4"/>' +
+      // Battlements
+      '<rect x="62" y="76" width="18" height="14" rx="2" fill="#CBD5E1" stroke="#475569" stroke-width="3"/>' +
+      '<rect x="91" y="76" width="18" height="14" rx="2" fill="#CBD5E1" stroke="#475569" stroke-width="3"/>' +
+      '<rect x="120" y="76" width="18" height="14" rx="2" fill="#CBD5E1" stroke="#475569" stroke-width="3"/>' +
+      // Window & Door
+      '<path d="M88 166 L88 136 Q100 124 112 136 L112 166 Z" fill="#92400E" stroke="#451A03" stroke-width="3.5"/>' +
+      '<rect x="92" y="100" width="16" height="20" rx="8" fill="#38BDF8" stroke="#475569" stroke-width="3"/>',
+      '#F1F5F9'
+    ),
+
+    chuva: svg(
+      // Cloud
+      '<path d="M54 106 C36 106 30 84 46 74 C48 52 76 42 96 54 C112 40 144 48 148 74 C166 78 164 106 144 106 Z" fill="#CBD5E1" stroke="#475569" stroke-width="4.5" stroke-linejoin="round"/>' +
+      // Raindrops
+      '<path d="M66 120 Q56 138 66 144 Q76 138 66 120 Z" fill="#38BDF8" stroke="#0284C7" stroke-width="3"/>' +
+      '<path d="M100 126 Q90 144 100 150 Q110 144 100 126 Z" fill="#38BDF8" stroke="#0284C7" stroke-width="3"/>' +
+      '<path d="M134 120 Q124 138 134 144 Q144 138 134 120 Z" fill="#38BDF8" stroke="#0284C7" stroke-width="3"/>' +
+      '<path d="M82 148 Q74 162 82 168 Q90 162 82 148 Z" fill="#60A5FA" stroke="#0284C7" stroke-width="2.5"/>' +
+      '<path d="M118 148 Q110 162 118 168 Q126 162 118 148 Z" fill="#60A5FA" stroke="#0284C7" stroke-width="2.5"/>',
+      '#E0F2FE'
+    ),
+
+    arvore: svg(
+      // Trunk
+      '<path d="M86 168 L90 112 L110 112 L114 168 Z" fill="#A16207" stroke="#713F12" stroke-width="4" stroke-linejoin="round"/>' +
+      // Foliage
+      '<circle cx="72" cy="96" r="30" fill="#4ADE80" stroke="#15803D" stroke-width="4"/>' +
+      '<circle cx="128" cy="96" r="30" fill="#4ADE80" stroke="#15803D" stroke-width="4"/>' +
+      '<circle cx="100" cy="64" r="34" fill="#22C55E" stroke="#15803D" stroke-width="4"/>' +
+      '<circle cx="100" cy="92" r="30" fill="#4ADE80"/>' +
+      // Little fruits
+      '<circle cx="84" cy="76" r="6" fill="#EF4444"/>' +
+      '<circle cx="118" cy="90" r="6" fill="#EF4444"/>' +
+      '<circle cx="96" cy="104" r="6" fill="#EF4444"/>',
+      '#DCFCE7'
+    ),
+
+    ninho: svg(
+      // Eggs
+      '<ellipse cx="82" cy="100" rx="16" ry="22" transform="rotate(-12 82 100)" fill="#BAE6FD" stroke="#0284C7" stroke-width="3.5"/>' +
+      '<ellipse cx="118" cy="100" rx="16" ry="22" transform="rotate(12 118 100)" fill="#BAE6FD" stroke="#0284C7" stroke-width="3.5"/>' +
+      '<ellipse cx="100" cy="96" rx="16" ry="22" fill="#E0F2FE" stroke="#0284C7" stroke-width="3.5"/>' +
+      // Nest bowl
+      '<path d="M40 110 Q44 160 100 160 Q156 160 160 110 Q130 124 100 124 Q70 124 40 110 Z" fill="#B45309" stroke="#78350F" stroke-width="4" stroke-linejoin="round"/>' +
+      // Twigs texture
+      '<path d="M52 126 Q100 142 148 126 M58 140 Q100 154 142 140" fill="none" stroke="#F59E0B" stroke-width="3.5" stroke-linecap="round"/>',
+      '#FEF3C7'
+    ),
+
+    terra: svg(
+      // Ocean globe
+      '<circle cx="100" cy="100" r="64" fill="#38BDF8" stroke="#0369A1" stroke-width="4.5"/>' +
+      // Continents
+      '<path d="M56 76 Q74 58 96 66 Q104 82 88 94 Q98 112 82 132 Q62 128 54 104 Z" fill="#4ADE80" stroke="#15803D" stroke-width="3.5" stroke-linejoin="round"/>' +
+      '<path d="M118 60 Q144 68 148 92 Q132 106 116 96 Q110 78 118 60 Z" fill="#4ADE80" stroke="#15803D" stroke-width="3.5" stroke-linejoin="round"/>' +
+      '<path d="M116 116 Q136 112 142 134 Q126 150 110 138 Z" fill="#22C55E" stroke="#15803D" stroke-width="3.5" stroke-linejoin="round"/>',
+      '#E0F2FE'
+    ),
+
+    tatu: svg(
+      '<ellipse cx="100" cy="158" rx="64" ry="12" fill="#E7E5E4"/>' +
+      '<path d="M44 134 Q42 74 100 72 Q150 74 152 134 Z" fill="#A8A29E" stroke="#57534E" stroke-width="4" stroke-linejoin="round"/>' +
+      '<path d="M74 75 Q74 105 74 134 M96 72 Q96 105 96 134 M118 74 Q118 105 118 134" stroke="#57534E" stroke-width="3.5"/>' +
+      '<path d="M142 108 L174 120 Q176 134 150 134 L138 134 Z" fill="#D6D3D1" stroke="#57534E" stroke-width="3.5" stroke-linejoin="round"/>' +
+      '<ellipse cx="136" cy="94" rx="8" ry="14" transform="rotate(15 136 94)" fill="#D6D3D1" stroke="#57534E" stroke-width="3.5"/>' +
+      '<circle cx="154" cy="116" r="4" fill="#1F2937"/>' +
+      '<rect x="66" y="134" width="14" height="20" rx="5" fill="#78716C" stroke="#57534E" stroke-width="3"/>' +
+      '<rect x="114" y="134" width="14" height="20" rx="5" fill="#78716C" stroke="#57534E" stroke-width="3"/>',
+      '#F5F5F4'
+    ),
+
+    girafa: svg(
+      '<path d="M84 166 L94 74 L114 74 L124 166 Z" fill="#FDE047" stroke="#B45309" stroke-width="4" stroke-linejoin="round"/>' +
+      '<circle cx="104" cy="108" r="7" fill="#D97706"/>' +
+      '<circle cx="96" cy="134" r="8" fill="#D97706"/>' +
+      '<circle cx="112" cy="148" r="6" fill="#D97706"/>' +
+      '<line x1="92" y1="48" x2="88" y2="30" stroke="#B45309" stroke-width="4" stroke-linecap="round"/>' +
+      '<line x1="116" y1="48" x2="120" y2="30" stroke="#B45309" stroke-width="4" stroke-linecap="round"/>' +
+      '<circle cx="88" cy="28" r="5" fill="#B45309"/>' +
+      '<circle cx="120" cy="28" r="5" fill="#B45309"/>' +
+      '<ellipse cx="76" cy="54" rx="14" ry="8" transform="rotate(-20 76 54)" fill="#FDE047" stroke="#B45309" stroke-width="3.5"/>' +
+      '<ellipse cx="132" cy="54" rx="14" ry="8" transform="rotate(20 132 54)" fill="#FDE047" stroke="#B45309" stroke-width="3.5"/>' +
+      '<ellipse cx="104" cy="64" rx="28" ry="26" fill="#FDE047" stroke="#B45309" stroke-width="4"/>' +
+      '<ellipse cx="104" cy="76" rx="22" ry="14" fill="#FEF3C7" stroke="#B45309" stroke-width="3"/>' +
+      '<circle cx="92" cy="58" r="4.5" fill="#1F2937"/>' +
+      '<circle cx="116" cy="58" r="4.5" fill="#1F2937"/>' +
+      '<circle cx="96" cy="74" r="2.5" fill="#92400E"/>' +
+      '<circle cx="112" cy="74" r="2.5" fill="#92400E"/>',
+      '#FEF9C3'
+    ),
+
+    baleia: svg(
+      '<path d="M100 58 Q88 40 74 48 M104 58 Q116 40 130 48" fill="none" stroke="#38BDF8" stroke-width="4.5" stroke-linecap="round"/>' +
+      '<path d="M36 122 C36 78 134 74 146 112 C154 114 166 96 172 104 C174 118 158 124 150 124 C158 134 170 140 162 148 C150 152 142 134 136 132 C120 150 40 152 36 122 Z" fill="#38BDF8" stroke="#0369A1" stroke-width="4" stroke-linejoin="round"/>' +
+      '<path d="M44 130 Q84 146 126 134 Q102 148 54 142 Z" fill="#E0F2FE"/>' +
+      '<circle cx="64" cy="110" r="5.5" fill="#1F2937"/>' +
+      '<circle cx="65.5" cy="108.5" r="2" fill="#FFFFFF"/>' +
+      '<path d="M50 124 Q64 132 78 124" fill="none" stroke="#0369A1" stroke-width="3" stroke-linecap="round"/>',
+      '#E0F2FE'
+    ),
+
+    tigre: svg(
+      '<circle cx="60" cy="60" r="15" fill="#FB923C" stroke="#9A3412" stroke-width="4"/>' +
+      '<circle cx="140" cy="60" r="15" fill="#FB923C" stroke="#9A3412" stroke-width="4"/>' +
+      '<circle cx="100" cy="102" r="46" fill="#FB923C" stroke="#9A3412" stroke-width="4"/>' +
+      '<ellipse cx="100" cy="116" rx="22" ry="15" fill="#FFF7ED"/>' +
+      '<path d="M92 58 L92 72 M100 56 L100 74 M108 58 L108 72 M56 96 L72 98 M58 110 L74 108 M144 96 L128 98 M142 110 L126 108" stroke="#1E293B" stroke-width="4.5" stroke-linecap="round"/>' +
+      '<circle cx="82" cy="96" r="6" fill="#1F2937"/>' +
+      '<circle cx="118" cy="96" r="6" fill="#1F2937"/>' +
+      '<circle cx="84" cy="94" r="2" fill="#FFFFFF"/>' +
+      '<circle cx="120" cy="94" r="2" fill="#FFFFFF"/>' +
+      '<polygon points="93,108 107,108 100,115" fill="#1E293B"/>' +
+      '<path d="M100 115 Q93 123 87 119 M100 115 Q107 123 113 119" fill="none" stroke="#7C2D12" stroke-width="3" stroke-linecap="round"/>',
+      '#FFEDD5'
+    ),
+
+    abelha: svg(
+      '<ellipse cx="82" cy="70" rx="20" ry="26" transform="rotate(-24 82 70)" fill="#E0F2FE" stroke="#0284C7" stroke-width="3.5"/>' +
+      '<ellipse cx="118" cy="70" rx="20" ry="26" transform="rotate(24 118 70)" fill="#E0F2FE" stroke="#0284C7" stroke-width="3.5"/>' +
+      '<ellipse cx="100" cy="114" rx="44" ry="32" fill="#FACC15" stroke="#854D0E" stroke-width="4"/>' +
+      '<path d="M84 84 L84 144 M104 82 L104 146 M124 88 L124 140" stroke="#1E293B" stroke-width="9"/>' +
+      '<polygon points="142,110 162,114 142,118" fill="#1E293B"/>' +
+      '<path d="M58 92 Q48 76 40 80 M66 86 Q60 70 52 72" fill="none" stroke="#1E293B" stroke-width="3.5" stroke-linecap="round"/>' +
+      '<circle cx="66" cy="108" r="5" fill="#1E293B"/>' +
+      '<path d="M58 122 Q68 128 76 122" fill="none" stroke="#1E293B" stroke-width="3" stroke-linecap="round"/>',
+      '#FEF9C3'
+    ),
+
+    aranha: svg(
+      '<line x1="100" y1="24" x2="100" y2="74" stroke="#94A3B8" stroke-width="3"/>' +
+      '<path d="M74 96 L40 74 L30 92 M72 106 L34 102 L26 122 M74 116 L38 128 L34 148 M80 124 L52 146 L52 164" fill="none" stroke="#334155" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<path d="M126 96 L160 74 L170 92 M128 106 L166 102 L174 122 M126 116 L162 128 L166 148 M120 124 L148 146 L148 164" fill="none" stroke="#334155" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<circle cx="100" cy="106" r="32" fill="#475569" stroke="#1E293B" stroke-width="4"/>' +
+      '<circle cx="88" cy="104" r="8" fill="#FFFFFF"/>' +
+      '<circle cx="112" cy="104" r="8" fill="#FFFFFF"/>' +
+      '<circle cx="89" cy="105" r="4" fill="#1F2937"/>' +
+      '<circle cx="111" cy="105" r="4" fill="#1F2937"/>' +
+      '<path d="M90 122 Q100 130 110 122" fill="none" stroke="#E2E8F0" stroke-width="3" stroke-linecap="round"/>',
+      '#F1F5F9'
+    ),
+
+    jacare: svg(
+      '<path d="M30 136 Q66 154 114 140 L166 128 Q174 114 156 108 L112 106 Q98 84 78 88 Q62 92 60 108 Q36 116 30 136 Z" fill="#22C55E" stroke="#15803D" stroke-width="4" stroke-linejoin="round"/>' +
+      '<path d="M56 108 L64 98 L72 106 M76 102 L84 92 L92 102" fill="#4ADE80" stroke="#15803D" stroke-width="3" stroke-linejoin="round"/>' +
+      '<circle cx="104" cy="96" r="10" fill="#22C55E" stroke="#15803D" stroke-width="3.5"/>' +
+      '<circle cx="105" cy="95" r="4.5" fill="#1F2937"/>' +
+      '<polygon points="122,126 127,134 132,126 138,134 144,126 150,134 156,126" fill="#FFFFFF"/>' +
+      '<path d="M116 126 L162 124" stroke="#14532D" stroke-width="3" stroke-linecap="round"/>',
+      '#DCFCE7'
+    ),
+
+    tubarao: svg(
+      '<polygon points="94,76 112,40 124,78" fill="#64748B" stroke="#334155" stroke-width="4" stroke-linejoin="round"/>' +
+      '<path d="M36 114 C44 76 128 74 144 108 C154 112 168 92 174 98 C174 114 160 120 152 120 C160 128 172 136 164 144 C152 146 144 128 138 128 C118 148 42 146 36 114 Z" fill="#94A3B8" stroke="#334155" stroke-width="4" stroke-linejoin="round"/>' +
+      '<path d="M44 124 Q84 142 126 130 Q98 144 52 136 Z" fill="#F8FAFC"/>' +
+      '<circle cx="62" cy="106" r="5.5" fill="#1F2937"/>' +
+      '<circle cx="63.5" cy="104.5" r="1.8" fill="#FFFFFF"/>' +
+      '<path d="M90 106 L90 122 M98 106 L98 122" stroke="#475569" stroke-width="3" stroke-linecap="round"/>' +
+      '<path d="M46 124 L68 126" stroke="#334155" stroke-width="3" stroke-linecap="round"/>',
+      '#E0F2FE'
+    ),
+
+    coco: svg(
+      '<circle cx="100" cy="108" r="52" fill="#78350F" stroke="#451A03" stroke-width="4.5"/>' +
+      '<path d="M62 78 Q100 104 138 78 L128 64 Q100 76 72 64 Z" fill="#FFFFFF" stroke="#451A03" stroke-width="3.5"/>' +
+      '<ellipse cx="100" cy="70" rx="32" ry="12" fill="#E0F2FE" stroke="#451A03" stroke-width="3"/>' +
+      '<path d="M108 72 L134 32 L152 38" fill="none" stroke="#EF4444" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<circle cx="82" cy="122" r="5" fill="#451A03"/>' +
+      '<circle cx="96" cy="134" r="5" fill="#451A03"/>',
+      '#FEF3C7'
+    ),
+
+    caju: svg(
+      '<path d="M88 52 Q112 36 132 54 Q114 70 88 52 Z" fill="#4ADE80" stroke="#15803D" stroke-width="3.5"/>' +
+      '<path d="M74 64 C56 64 52 104 66 134 C76 154 124 154 134 134 C148 104 144 64 126 64 C112 64 88 64 74 64 Z" fill="#FB923C" stroke="#C2410C" stroke-width="4"/>' +
+      '<path d="M98 148 Q98 172 118 172 Q130 172 126 158 Q116 148 98 148 Z" fill="#A16207" stroke="#713F12" stroke-width="3.5"/>',
+      '#FFEDD5'
+    ),
+
+    abacate: svg(
+      '<path d="M100 36 C78 36 62 72 56 104 C50 142 72 168 100 168 C128 168 150 142 144 104 C138 72 122 36 100 36 Z" fill="#15803D" stroke="#14532D" stroke-width="4.5"/>' +
+      '<path d="M100 46 C84 46 70 76 65 104 C60 136 78 158 100 158 C122 158 140 136 135 104 C130 76 116 46 100 46 Z" fill="#BEF264"/>' +
+      '<circle cx="100" cy="122" r="24" fill="#92400E" stroke="#78350F" stroke-width="3.5"/>' +
+      '<circle cx="92" cy="114" r="6" fill="#B45309" opacity="0.7"/>',
+      '#ECFCCB'
+    ),
+
+    manga: svg(
+      '<path d="M104 50 L104 34" fill="none" stroke="#78350F" stroke-width="5" stroke-linecap="round"/>' +
+      '<path d="M104 46 Q128 30 144 46 Q124 62 104 46 Z" fill="#4ADE80" stroke="#15803D" stroke-width="3.5"/>' +
+      '<path d="M84 54 C54 60 44 104 58 140 C72 170 116 172 138 142 C156 116 146 74 124 58 C110 48 98 50 84 54 Z" fill="#FACC15" stroke="#B45309" stroke-width="4.5"/>' +
+      '<path d="M62 82 Q58 112 74 134" fill="none" stroke="#FB7185" stroke-width="10" stroke-linecap="round" opacity="0.55"/>',
+      '#FEF3C7'
+    ),
+
+    limao: svg(
+      '<path d="M104 54 Q124 34 142 48 Q126 66 104 54 Z" fill="#4ADE80" stroke="#15803D" stroke-width="3.5"/>' +
+      '<circle cx="98" cy="108" r="52" fill="#22C55E" stroke="#15803D" stroke-width="4.5"/>' +
+      '<circle cx="82" cy="90" r="8" fill="#86EFAC" opacity="0.7"/>' +
+      '<circle cx="118" cy="126" r="4" fill="#15803D" opacity="0.4"/>' +
+      '<circle cx="84" cy="130" r="3" fill="#15803D" opacity="0.4"/>',
+      '#DCFCE7'
+    ),
+
+    picole: svg(
+      '<rect x="90" y="122" width="20" height="48" rx="9" fill="#FDE68A" stroke="#B45309" stroke-width="4"/>' +
+      '<path d="M66 128 L66 72 Q66 36 100 36 Q134 36 134 72 L134 128 Z" fill="#FB7185" stroke="#BE123C" stroke-width="4.5" stroke-linejoin="round"/>' +
+      '<path d="M68 94 L132 94 L132 126 L68 126 Z" fill="#FACC15"/>' +
+      '<path d="M66 128 L134 128" stroke="#BE123C" stroke-width="4"/>' +
+      '<line x1="84" y1="58" x2="84" y2="112" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity="0.55"/>',
+      '#FFE4E6'
+    ),
+
+    bolacha: svg(
+      '<circle cx="100" cy="100" r="54" fill="#FBBF24" stroke="#92400E" stroke-width="4.5"/>' +
+      '<circle cx="100" cy="100" r="44" fill="none" stroke="#D97706" stroke-width="2.5" stroke-dasharray="6 6"/>' +
+      '<circle cx="82" cy="80" r="6.5" fill="#78350F"/>' +
+      '<circle cx="118" cy="84" r="7" fill="#78350F"/>' +
+      '<circle cx="96" cy="106" r="6" fill="#78350F"/>' +
+      '<circle cx="76" cy="118" r="6.5" fill="#78350F"/>' +
+      '<circle cx="120" cy="118" r="6" fill="#78350F"/>',
+      '#FEF3C7'
+    ),
+
+    acai: svg(
+      '<ellipse cx="100" cy="80" rx="54" ry="20" fill="#6D28D9" stroke="#4C1D95" stroke-width="4"/>' +
+      '<path d="M46 80 Q50 154 100 154 Q150 154 154 80 Q124 94 100 94 Q76 94 46 80 Z" fill="#F97316" stroke="#9A3412" stroke-width="4" stroke-linejoin="round"/>' +
+      '<circle cx="82" cy="76" r="7" fill="#FDE047" stroke="#CA8A04" stroke-width="2"/>' +
+      '<circle cx="98" cy="74" r="7" fill="#FDE047" stroke="#CA8A04" stroke-width="2"/>' +
+      '<circle cx="114" cy="76" r="7" fill="#FDE047" stroke="#CA8A04" stroke-width="2"/>' +
+      '<circle cx="106" cy="64" r="6" fill="#EF4444" stroke="#991B1B" stroke-width="2"/>',
+      '#F3E8FF'
+    ),
+
+    caneta: svg(
+      '<g transform="rotate(-35 100 100)">' +
+      '<rect x="44" y="88" width="96" height="24" rx="8" fill="#3B82F6" stroke="#1D4ED8" stroke-width="4"/>' +
+      '<rect x="44" y="88" width="32" height="24" rx="6" fill="#1D4ED8"/>' +
+      '<path d="M52 84 L82 84" stroke="#93C5FD" stroke-width="5" stroke-linecap="round"/>' +
+      '<polygon points="140,88 164,100 140,112" fill="#E2E8F0" stroke="#334155" stroke-width="3.5" stroke-linejoin="round"/>' +
+      '<polygon points="156,96 164,100 156,104" fill="#1E293B"/>' +
+      '</g>',
+      '#DBEAFE'
+    ),
+
+    sapato: svg(
+      '<path d="M44 138 L44 96 Q44 82 58 84 L86 92 Q96 110 120 112 L152 118 Q166 122 164 138 Z" fill="#EF4444" stroke="#991B1B" stroke-width="4" stroke-linejoin="round"/>' +
+      '<rect x="40" y="138" width="128" height="16" rx="7" fill="#FFFFFF" stroke="#475569" stroke-width="4"/>' +
+      '<path d="M98 98 L108 106 M110 102 L120 110" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"/>',
+      '#FEE2E2'
+    ),
+
+    panela: svg(
+      '<rect x="26" y="96" width="24" height="12" rx="5" fill="#475569"/>' +
+      '<rect x="150" y="96" width="24" height="12" rx="5" fill="#475569"/>' +
+      '<path d="M48 92 L152 92 L144 148 Q140 160 100 160 Q60 160 56 148 Z" fill="#94A3B8" stroke="#334155" stroke-width="4" stroke-linejoin="round"/>' +
+      '<path d="M44 86 Q100 58 156 86 Z" fill="#CBD5E1" stroke="#334155" stroke-width="4" stroke-linejoin="round"/>' +
+      '<circle cx="100" cy="64" r="8" fill="#475569" stroke="#1E293B" stroke-width="3"/>',
+      '#F1F5F9'
+    ),
+
+    foguete: svg(
+      '<polygon points="84,142 100,174 116,142" fill="#F97316" stroke="#C2410C" stroke-width="3" stroke-linejoin="round"/>' +
+      '<polygon points="72,118 48,144 74,140" fill="#EF4444" stroke="#991B1B" stroke-width="3.5" stroke-linejoin="round"/>' +
+      '<polygon points="128,118 152,144 126,140" fill="#EF4444" stroke="#991B1B" stroke-width="3.5" stroke-linejoin="round"/>' +
+      '<path d="M100 32 C126 56 130 104 122 142 L78 142 C70 104 74 56 100 32 Z" fill="#F8FAFC" stroke="#334155" stroke-width="4" stroke-linejoin="round"/>' +
+      '<path d="M84 54 Q100 44 116 54 L110 40 Q100 30 90 40 Z" fill="#EF4444"/>' +
+      '<circle cx="100" cy="90" r="16" fill="#38BDF8" stroke="#0369A1" stroke-width="4"/>',
+      '#E0E7FF'
+    ),
+
+    lapis: svg(
+      '<g transform="rotate(-35 100 100)">' +
+      '<rect x="38" y="88" width="18" height="24" rx="5" fill="#FB7185" stroke="#9F1239" stroke-width="3.5"/>' +
+      '<rect x="54" y="88" width="12" height="24" fill="#CBD5E1" stroke="#475569" stroke-width="3.5"/>' +
+      '<rect x="66" y="88" width="72" height="24" fill="#FACC15" stroke="#B45309" stroke-width="4"/>' +
+      '<polygon points="138,88 164,100 138,112" fill="#FDE68A" stroke="#B45309" stroke-width="3.5" stroke-linejoin="round"/>' +
+      '<polygon points="154,95 164,100 154,105" fill="#1E293B"/>' +
+      '</g>',
+      '#FEF9C3'
+    ),
+
+    relogio: svg(
+      '<rect x="82" y="28" width="36" height="32" rx="8" fill="#3B82F6" stroke="#1D4ED8" stroke-width="4"/>' +
+      '<rect x="82" y="140" width="36" height="32" rx="8" fill="#3B82F6" stroke="#1D4ED8" stroke-width="4"/>' +
+      '<circle cx="100" cy="100" r="48" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="6"/>' +
+      '<line x1="100" y1="100" x2="100" y2="70" stroke="#1E293B" stroke-width="5" stroke-linecap="round"/>' +
+      '<line x1="100" y1="100" x2="124" y2="106" stroke="#EF4444" stroke-width="4.5" stroke-linecap="round"/>' +
+      '<circle cx="100" cy="100" r="5" fill="#1E293B"/>',
+      '#DBEAFE'
+    ),
+
+    balao: svg(
+      '<path d="M100 132 Q94 152 104 174" fill="none" stroke="#64748B" stroke-width="3.5" stroke-linecap="round"/>' +
+      '<ellipse cx="100" cy="82" rx="44" ry="52" fill="#EC4899" stroke="#9D174D" stroke-width="4.5"/>' +
+      '<polygon points="94,133 106,133 100,124" fill="#EC4899" stroke="#9D174D" stroke-width="3"/>' +
+      '<path d="M74 62 Q68 78 74 92" fill="none" stroke="#FBCFE8" stroke-width="6" stroke-linecap="round"/>',
+      '#FCE7F3'
+    ),
+
+    laco: svg(
+      '<path d="M94 108 L68 154 L84 148 L96 158 L100 112 Z" fill="#FB7185" stroke="#BE123C" stroke-width="3.5" stroke-linejoin="round"/>' +
+      '<path d="M106 108 L132 154 L116 148 L104 158 L100 112 Z" fill="#FB7185" stroke="#BE123C" stroke-width="3.5" stroke-linejoin="round"/>' +
+      '<path d="M96 96 C54 60 36 86 44 108 C52 128 84 114 96 104 Z" fill="#F43F5E" stroke="#BE123C" stroke-width="4" stroke-linejoin="round"/>' +
+      '<path d="M104 96 C146 60 164 86 156 108 C148 128 116 114 104 104 Z" fill="#F43F5E" stroke="#BE123C" stroke-width="4" stroke-linejoin="round"/>' +
+      '<circle cx="100" cy="100" r="14" fill="#FDA4AF" stroke="#BE123C" stroke-width="4"/>',
+      '#FFE4E6'
+    ),
+
+    rio: svg(
+      '<path d="M26 164 L66 74 L104 134 L138 66 L174 164 Z" fill="#86EFAC" stroke="#15803D" stroke-width="4" stroke-linejoin="round"/>' +
+      '<path d="M96 106 Q78 124 106 138 Q128 150 90 168 L132 168 Q154 148 128 134 Q102 120 114 106 Z" fill="#38BDF8" stroke="#0284C7" stroke-width="3.5" stroke-linejoin="round"/>',
+      '#E0F2FE'
+    ),
+
+    neve: svg(
+      '<path d="M100 34 L100 166 M34 100 L166 100 M54 54 L146 146 M146 54 L54 146" stroke="#38BDF8" stroke-width="8" stroke-linecap="round"/>' +
+      '<path d="M88 48 L100 60 L112 48 M88 152 L100 140 L112 152 M48 88 L60 100 L48 112 M152 88 L140 100 L152 112" fill="none" stroke="#0284C7" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<circle cx="100" cy="100" r="12" fill="#E0F2FE" stroke="#0284C7" stroke-width="4"/>',
+      '#EFF6FF'
+    ),
+
+    lago: svg(
+      '<ellipse cx="100" cy="134" rx="68" ry="30" fill="#38BDF8" stroke="#0284C7" stroke-width="4"/>' +
+      '<path d="M36 124 Q64 96 96 110 Q128 90 164 122" fill="none" stroke="#22C55E" stroke-width="8" stroke-linecap="round"/>' +
+      '<path d="M74 134 Q96 128 118 134 M88 148 Q108 144 126 148" fill="none" stroke="#BAE6FD" stroke-width="4" stroke-linecap="round"/>',
+      '#DCFCE7'
+    ),
+
+    praia: svg(
+      '<rect x="26" y="106" width="148" height="32" rx="8" fill="#38BDF8"/>' +
+      '<path d="M26 132 Q100 116 174 132 L174 166 L26 166 Z" fill="#FDE047" stroke="#CA8A04" stroke-width="3.5"/>' +
+      '<circle cx="146" cy="58" r="18" fill="#FACC15" stroke="#EA580C" stroke-width="3"/>' +
+      '<line x1="78" y1="84" x2="78" y2="146" stroke="#78350F" stroke-width="5" stroke-linecap="round"/>' +
+      '<path d="M40 88 Q78 52 116 88 Z" fill="#EF4444" stroke="#991B1B" stroke-width="3.5" stroke-linejoin="round"/>' +
+      '<path d="M64 88 Q78 52 92 88 Z" fill="#FFFFFF"/>',
+      '#E0F2FE'
+    ),
+
+    vulcao: svg(
+      '<path d="M92 66 Q82 40 96 30 M108 66 Q118 44 106 32" fill="none" stroke="#94A3B8" stroke-width="6" stroke-linecap="round"/>' +
+      '<polygon points="36,162 80,74 120,74 164,162" fill="#78716C" stroke="#44403C" stroke-width="4.5" stroke-linejoin="round"/>' +
+      '<path d="M76 80 Q100 94 124 80 L114 114 Q104 98 96 118 Q88 96 76 106 Z" fill="#F97316" stroke="#C2410C" stroke-width="3" stroke-linejoin="round"/>',
+      '#FFEDD5'
+    ),
+
+    concha: svg(
+      '<path d="M40 124 C32 76 66 44 100 44 C134 44 168 76 160 124 L126 154 L74 154 Z" fill="#FDBA74" stroke="#C2410C" stroke-width="4.5" stroke-linejoin="round"/>' +
+      '<path d="M100 46 L100 152 M72 54 L88 152 M128 54 L112 152 M50 78 L78 150 M150 78 L122 150" stroke="#EA580C" stroke-width="3" stroke-linecap="round"/>',
+      '#FFEDD5'
+    ),
+
+    pinha: svg(
+      '<path d="M100 40 C72 46 58 84 64 120 C70 152 86 166 100 166 C114 166 130 152 136 120 C142 84 128 46 100 40 Z" fill="#92400E" stroke="#451A03" stroke-width="4.5"/>' +
+      '<path d="M72 78 Q100 94 128 78 M64 106 Q100 124 136 106 M70 134 Q100 150 130 134" fill="none" stroke="#D97706" stroke-width="4" stroke-linecap="round"/>' +
+      '<path d="M84 54 L100 68 L116 54" fill="none" stroke="#D97706" stroke-width="4" stroke-linecap="round"/>',
+      '#FEF3C7'
+    ),
+
+    poco: svg(
+      '<polygon points="44,80 100,40 156,80" fill="#EF4444" stroke="#991B1B" stroke-width="4" stroke-linejoin="round"/>' +
+      '<rect x="54" y="80" width="8" height="44" fill="#78350F"/>' +
+      '<rect x="138" y="80" width="8" height="44" fill="#78350F"/>' +
+      '<rect x="46" y="122" width="108" height="44" rx="8" fill="#94A3B8" stroke="#475569" stroke-width="4"/>' +
+      '<path d="M48 144 L152 144 M82 122 L82 144 M118 122 L118 144 M66 144 L66 166 M100 144 L100 166 M134 144 L134 166" stroke="#475569" stroke-width="3"/>',
+      '#E2E8F0'
     )
   };
 
