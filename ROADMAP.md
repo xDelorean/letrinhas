@@ -1,12 +1,12 @@
 # Plano de Evolução — Letrinhas
 
-Base atual: 8 modos de jogo, 100 palavras ilustradas (Níveis 1, 2 e 3), 26 mini-frases, suporte a teclado físico, áudio em pt-BR (`Web Audio` + `speechSynthesis` com ajuste fonético), álbum de figurinhas, suporte multi-usuário com perfis infantis (PIN opcional de 4 dígitos), backend Python + SQLite (`server.py`) e empacotamento Docker.
+Base atual: 8 modos de jogo, 150 palavras ilustradas (Níveis 1, 2 e 3), 50 mini-frases, suporte a teclado físico, áudio em pt-BR (`Web Audio` + `speechSynthesis` com ajuste fonético), álbum de figurinhas, suporte multi-usuário com perfis infantis (PIN opcional de 4 dígitos), backend Python + SQLite (`server.py`) e empacotamento Docker.
 
 ---
 
 ## Fase 1 — Ganhos rápidos (alto impacto, baixo esforço)
 
-- [ ] **Áudio natural pré-gravado**: aproveitar o suporte a `wordObj.audio` em `js/audio.js` (com fallback automático para TTS) usando áudios limpos em MP3/OGG para as 100 palavras, sílabas e letras, eliminando variações de voz entre Android, iOS, Windows e Linux.
+- [ ] **Áudio natural pré-gravado**: aproveitar o suporte a `wordObj.audio` em `js/audio.js` (com fallback automático para TTS) usando áudios limpos em MP3/OGG para as 150 palavras, sílabas e letras, eliminando variações de voz entre Android, iOS, Windows e Linux.
 - [ ] **Transformar em PWA instalável**: adicionar `manifest.json`, ícones e Service Worker leve para permitir instalar na tela inicial de celulares/tablets e rodar em tela cheia.
 
 ---

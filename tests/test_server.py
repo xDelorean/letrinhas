@@ -1,12 +1,15 @@
 import concurrent.futures
 import json
 from pathlib import Path
+import re
 import sys
 import tempfile
 import threading
+import unicodedata
 import unittest
 import urllib.error
 import urllib.request
+import xml.etree.ElementTree as ET
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import server as srv
@@ -411,6 +414,165 @@ class LetrinhasServerTests(unittest.TestCase):
         st, eng_js = self.request('GET', '/js/engagement.js')
         self.assertEqual(st, 200)
         self.assertIn('AppEngagement', eng_js)
+
+    def test_word_catalog_integrity(self):
+        root = Path(__file__).resolve().parent.parent
+        words_js = (root / 'js' / 'words.js').read_text(encoding='utf-8')
+        illustrations_js = (root / 'js' / 'illustrations.js').read_text(encoding='utf-8')
+        audio_js = (root / 'js' / 'audio.js').read_text(encoding='utf-8')
+
+        def strip_accents(s):
+            return ''.join(
+                ch for ch in unicodedata.normalize('NFD', s)
+                if unicodedata.category(ch) != 'Mn'
+            )
+
+        def parse_js_str_list(raw):
+            return re.findall(r"'([^']+)'", raw)
+
+        # 1. AppWords
+        words_block = re.search(r'window\.AppWords\s*=\s*\[(.*?)\];', words_js, re.DOTALL)
+        self.assertIsNotNone(words_block)
+        word_entries = re.findall(
+            r"\{\s*id:\s*'([^']+)',\s*word:\s*'([^']+)',\s*syllables:\s*\[([^\]]+)\],\s*category:\s*'([^']+)',\s*level:\s*(\d+),\s*audio:\s*null\s*\}",
+            words_block.group(1),
+        )
+        self.assertEqual(len(word_entries), 150)
+
+        words_by_id = {}
+        cat_counts = {}
+        lvl_counts = {}
+        multi_syl_count = 0
+        new_word_ids = set()
+        for idx, (wid, word, syls_raw, cat, lvl_str) in enumerate(word_entries):
+            self.assertRegex(wid, srv.WORD_ID_RE)
+            self.assertNotIn(wid, words_by_id, f'ID duplicado: {wid}')
+            syls = parse_js_str_list(syls_raw)
+            self.assertEqual(''.join(syls), word, f'Sílabas não formam {word}')
+            self.assertIn(cat, ('animais', 'comidas', 'objetos', 'natureza'))
+            lvl = int(lvl_str)
+            self.assertIn(lvl, (1, 2, 3))
+            if len(syls) >= 2:
+                multi_syl_count += 1
+            if idx >= 100:
+                self.assertGreaterEqual(len(syls), 2, f'Nova palavra {wid} deve ter >= 2 sílabas')
+                new_word_ids.add(wid)
+            words_by_id[wid] = {'id': wid, 'word': word, 'syllables': syls, 'category': cat, 'level': lvl}
+            cat_counts[cat] = cat_counts.get(cat, 0) + 1
+            lvl_counts[lvl] = lvl_counts.get(lvl, 0) + 1
+
+        self.assertEqual(cat_counts, {'animais': 38, 'comidas': 38, 'objetos': 37, 'natureza': 37})
+        self.assertEqual(lvl_counts, {1: 50, 2: 50, 3: 50})
+        self.assertGreaterEqual(multi_syl_count, 148)
+
+        # 2. AppPhrases
+        phrases_block = re.search(r'window\.AppPhrases\s*=\s*\[(.*?)\];', words_js, re.DOTALL)
+        self.assertIsNotNone(phrases_block)
+        phrase_entries = re.findall(
+            r"\{\s*id:\s*'([^']+)',\s*wordId:\s*'([^']+)',\s*words:\s*\[([^\]]+)\],\s*distractors:\s*\[([^\]]+)\],\s*category:\s*'([^']+)',\s*level:\s*(\d+)\s*\}",
+            phrases_block.group(1),
+        )
+        self.assertEqual(len(phrase_entries), 50)
+        seen_pids = set()
+        for pid, wid, pwords_raw, dist_raw, cat, lvl_str in phrase_entries:
+            self.assertNotIn(pid, seen_pids)
+            seen_pids.add(pid)
+            self.assertIn(wid, words_by_id)
+            self.assertIn(cat, ('animais', 'comidas', 'objetos', 'natureza'))
+            self.assertIn(int(lvl_str), (1, 2, 3))
+            pwords = parse_js_str_list(pwords_raw)
+            dists = parse_js_str_list(dist_raw)
+            self.assertTrue(len(pwords) >= 3)
+            self.assertEqual(set(pwords) & set(dists), set(), f'Distractor colide na frase {pid}')
+
+        # 3. RHYME_GROUPS e elegibilidade no Caça-Som
+        rhyme_block = re.search(r'var\s+RHYME_GROUPS\s*=\s*\[(.*?)\];', words_js, re.DOTALL)
+        self.assertIsNotNone(rhyme_block)
+        rhyme_groups = [parse_js_str_list(g) for g in re.findall(r'\[([^\]]+)\]', rhyme_block.group(1))]
+        rhyme_seen = set()
+        for grp in rhyme_groups:
+            self.assertGreaterEqual(len(grp), 2)
+            for wid in grp:
+                self.assertIn(wid, words_by_id, f'ID desconhecido em RHYME_GROUPS: {wid}')
+                self.assertNotIn(wid, rhyme_seen, f'ID duplicado em RHYME_GROUPS: {wid}')
+                rhyme_seen.add(wid)
+
+        def init_syl_key(w):
+            return strip_accents(w['syllables'][0].upper())
+
+        def init_phon_key(w):
+            u = strip_accents(w['word'].upper())
+            if u.startswith('CH'):
+                return 'CH'
+            if u.startswith(('CE', 'CI')):
+                return 'S'
+            if u.startswith(('GE', 'GI')):
+                return 'J'
+            return u[0]
+
+        syl_buckets = {}
+        phon_buckets = {}
+        for w in words_by_id.values():
+            sk = init_syl_key(w)
+            pk = init_phon_key(w)
+            syl_buckets.setdefault(sk, []).append(w['id'])
+            phon_buckets.setdefault(pk, []).append(w['id'])
+
+        sound_eligible_count = 0
+        for wid, w in words_by_id.items():
+            has_rhyme = wid in rhyme_seen
+            has_init = len(syl_buckets[init_syl_key(w)]) > 1 or len(phon_buckets[init_phon_key(w)]) > 1
+            if has_rhyme or has_init:
+                sound_eligible_count += 1
+            elif wid in new_word_ids:
+                self.fail(f'Nova palavra inelegível no Caça-Som: {wid}')
+        self.assertGreaterEqual(sound_eligible_count, 147)
+
+        # 4. AppIllustrations (chaves, XML válido e sem colisão de clipPath)
+        illus_block = re.search(r'window\.AppIllustrations\s*=\s*\{(.*?)\};\s*\n\s*window\.AppIcons', illustrations_js, re.DOTALL)
+        self.assertIsNotNone(illus_block)
+        illus_entries = re.findall(
+            r'^\s{4}([a-z0-9_]+):\s*svg\(\s*(.*?)\s*,\s*(null|\'#[0-9A-Fa-f]{6}\')\s*\),?$',
+            illus_block.group(1),
+            re.MULTILINE | re.DOTALL,
+        )
+        illus_map = {}
+        clip_ids = set()
+        for key, body_expr, bg in illus_entries:
+            parts = re.findall(r"'([^']*)'", body_expr)
+            inner = ''.join(parts)
+            backdrop = f'<circle cx="100" cy="100" r="88" fill="{bg.strip(chr(39))}"/>' if bg != 'null' else ''
+            svg_xml = f'<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">{backdrop}{inner}</svg>'
+            try:
+                ET.fromstring(svg_xml)
+            except ET.ParseError as exc:
+                self.fail(f'SVG inválido para {key}: {exc}')
+            for cid in re.findall(r'<clipPath\s+id="([^"]+)"', inner):
+                self.assertNotIn(cid, clip_ids, f'Colisão de clipPath id={cid} em {key}')
+                clip_ids.add(cid)
+            illus_map[key] = True
+
+        for wid in words_by_id:
+            self.assertIn(wid, illus_map, f'Ilustração ausente para palavra: {wid}')
+        for av_id in srv.AVATAR_IDS:
+            self.assertIn(av_id, illus_map, f'Ilustração ausente para avatar: {av_id}')
+
+        # 5. js/audio.js: SYLLABLE_MAP e WORD_SYLLABLE_SPEECH
+        syl_map_block = re.search(r'var\s+SYLLABLE_MAP\s*=\s*\{(.*?)\};', audio_js, re.DOTALL)
+        self.assertIsNotNone(syl_map_block)
+        syl_map_keys = set(re.findall(r"^\s*(?:'([^']+)'|([A-Z0-9]+)):\s*'[^']+',?\s*$", syl_map_block.group(1), re.MULTILINE))
+        syl_map_keys = {a or b for a, b in syl_map_keys}
+
+        word_syl_block = re.search(r'var\s+WORD_SYLLABLE_SPEECH\s*=\s*\{(.*?)\};', audio_js, re.DOTALL)
+        self.assertIsNotNone(word_syl_block)
+        word_syl_entries = dict(re.findall(r"^\s*([a-z0-9_]+):\s*\[([^\]]+)\],?\s*$", word_syl_block.group(1), re.MULTILINE))
+
+        for wid, w in words_by_id.items():
+            for s in w['syllables']:
+                self.assertIn(s, syl_map_keys, f'Sílaba {s} de {wid} ausente em SYLLABLE_MAP')
+            self.assertIn(wid, word_syl_entries, f'Palavra {wid} ausente em WORD_SYLLABLE_SPEECH')
+            speech_syls = parse_js_str_list(word_syl_entries[wid])
+            self.assertEqual(len(speech_syls), len(w['syllables']), f'Contagem de sílabas divergente para {wid} em WORD_SYLLABLE_SPEECH')
 
 
 if __name__ == '__main__':

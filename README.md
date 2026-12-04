@@ -17,11 +17,11 @@ O **Letrinhas** transforma a prática de leitura, consciência silábica e escri
   5. **Leia e Encontre** — leia a palavra exibida e escolha a figura certa.
   6. **Caça-Som e Rima** — desenvolva a consciência fonológica encontrando figuras que rimam ou começam com o mesmo som.
   7. **Ditado Mágico** — ouça a palavra (ou em velocidade lenta, sílaba por sílaba), monte as letras e revele a figura misteriosa.
-  8. **Mini-Frases** — organize as palavras para montar frases curtas ilustradas (26 frases distribuídas entre os 4 temas e 3 níveis).
-- **100 palavras ilustradas** divididas igualmente em **4 temas** (*Animais*, *Comidas*, *Objetos* e *Natureza* — 25 palavras cada) e **3 níveis de dificuldade**:
-  - **Nível 1 · Fácil** (37 palavras): sílabas simples.
-  - **Nível 2 · Médio** (31 palavras): palavras maiores e encontros consonantais.
-  - **Nível 3 · Desafio** (32 palavras): dígrafos (`CH`, `NH`, `LH`, `RR`, `SS`) e acentos/cedilha (`ã`, `á`, `é`, `ê`, `ó`, `í`, `ç`).
+  8. **Mini-Frases** — organize as palavras para montar frases curtas ilustradas (50 frases distribuídas entre os 4 temas e 3 níveis).
+- **150 palavras ilustradas** divididas entre **4 temas** (*Animais*: 38, *Comidas*: 38, *Objetos*: 37 e *Natureza*: 37) e **3 níveis de dificuldade**:
+  - **Nível 1 · Fácil** (50 palavras): sílabas simples.
+  - **Nível 2 · Médio** (50 palavras): palavras maiores e encontros consonantais.
+  - **Nível 3 · Desafio** (50 palavras): dígrafos (`CH`, `NH`, `LH`, `RR`, `SS`) e acentos/cedilha (`ã`, `á`, `é`, `ê`, `ó`, `ô`, `í`, `ç`).
   - No filtro **TODOS**, a seleção de rodadas prioriza palavras não aprendidas em ordem crescente de nível (`1 → 2 → 3`).
 - **Suporte a teclado físico:** digitação direta de letras (com normalização de acentos e `ç`), digitação incremental ou teclas `1`–`9` para sílabas e mini-frases, teclas `1`–`3` para escolhas em *Leia e Encontre* e *Caça-Som e Rima*, `Espaço` para ouvir novamente e `Enter`/`Espaço` para avançar após acertar.
 - **Opções pedagógicas configuráveis por perfil:** cores destacando vogais/consoantes, letras maiúsculas (`AA`) ou minúsculas (`aa`), letras intrusas, som ligado/mudo e falar palavra ao abrir.
@@ -34,7 +34,7 @@ O **Letrinhas** transforma a prática de leitura, consciência silábica e escri
 
 ### Arquitetura e stack
 - **Frontend sem dependências:** HTML5, CSS3 e JavaScript puro (ES5/IIFE), sem frameworks, bundlers ou etapas de transpilação.
-- **Ilustrações vetoriais:** 100 ilustrações e ícones em SVG inline (`js/illustrations.js`), garantindo carregamento instantâneo e nitidez em qualquer tela.
+- **Ilustrações vetoriais:** 150 ilustrações e ícones em SVG inline (`js/illustrations.js`), garantindo carregamento instantâneo e nitidez em qualquer tela.
 - **Motor de áudio (`js/audio.js`):**
   - Efeitos sonoros sintetizados via **Web Audio API** (toque, encaixe pentatônico, erro, dica e comemorações).
   - Fala de letras, sílabas, palavras e frases curtas em `pt-BR` via **Web Speech API (`speechSynthesis`)**, com suporte opcional a arquivos de áudio gravados (`wordObj.audio`) e fallback automático.
@@ -57,7 +57,7 @@ O **Letrinhas** transforma a prática de leitura, consciência silábica e escri
 ├── docker-compose.yml    # Orquestração com volume persistente (letrinhas_data)
 ├── ROADMAP.md            # Plano de evolução futura do projeto
 ├── js/
-│   ├── words.js          # Catálogo das 100 palavras, 26 mini-frases, grupos de rima, categorias, níveis e helpers
+│   ├── words.js          # Catálogo das 150 palavras, 50 mini-frases, grupos de rima, categorias, níveis e helpers
 │   ├── illustrations.js  # Ilustrações SVG + avatares extras + ícones da interface
 │   ├── engagement.js     # Regras de medalhas, elegibilidade por modo e desbloqueio de avatares/temas
 │   ├── audio.js          # Efeitos Web Audio + síntese/reprodução de voz pt-BR

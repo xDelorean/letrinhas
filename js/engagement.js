@@ -291,8 +291,8 @@
     medals.push(makeMedal({
       id: 'reader-50',
       group: 'marcos',
-      title: 'Meio Álbum Brilhante',
-      description: 'Conquiste metade do álbum (50 figurinhas)',
+      title: 'Leitor Brilhante',
+      description: 'Colecione 50 figurinhas no álbum',
       emojiOrIcon: '🌟',
       color: '#7C3AED',
       bg: '#F3E8FF',
@@ -303,12 +303,12 @@
       id: 'album-100',
       group: 'marcos',
       title: 'Álbum Completo',
-      description: 'Desbloqueie todas as 100 figurinhas!',
+      description: 'Desbloqueie todas as ' + (words.length || 150) + ' figurinhas!',
       emojiOrIcon: '👑',
       color: '#B45309',
       bg: '#FEF3C7',
       current: unlockedCount,
-      target: words.length || 100
+      target: words.length || 150
     }));
     medals.push(makeMedal({
       id: 'first-master',

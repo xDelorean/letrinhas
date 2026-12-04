@@ -137,11 +137,70 @@
     { id: 'vulcao', word: 'VULCÃO', syllables: ['VUL', 'CÃO'], category: 'natureza', level: 3, audio: null },
     { id: 'concha', word: 'CONCHA', syllables: ['CON', 'CHA'], category: 'natureza', level: 3, audio: null },
     { id: 'pinha', word: 'PINHA', syllables: ['PI', 'NHA'], category: 'natureza', level: 3, audio: null },
-    { id: 'poco', word: 'POÇO', syllables: ['PO', 'ÇO'], category: 'natureza', level: 3, audio: null }
+    { id: 'poco', word: 'POÇO', syllables: ['PO', 'ÇO'], category: 'natureza', level: 3, audio: null },
+
+    // Expansão para 150 palavras (+50)
+    // Animais (+13)
+    { id: 'galo', word: 'GALO', syllables: ['GA', 'LO'], category: 'animais', level: 1, audio: null },
+    { id: 'bode', word: 'BODE', syllables: ['BO', 'DE'], category: 'animais', level: 1, audio: null },
+    { id: 'peru', word: 'PERU', syllables: ['PE', 'RU'], category: 'animais', level: 1, audio: null },
+    { id: 'siri', word: 'SIRI', syllables: ['SI', 'RI'], category: 'animais', level: 1, audio: null },
+    { id: 'cavalo', word: 'CAVALO', syllables: ['CA', 'VA', 'LO'], category: 'animais', level: 2, audio: null },
+    { id: 'porco', word: 'PORCO', syllables: ['POR', 'CO'], category: 'animais', level: 2, audio: null },
+    { id: 'cobra', word: 'COBRA', syllables: ['CO', 'BRA'], category: 'animais', level: 2, audio: null },
+    { id: 'polvo', word: 'POLVO', syllables: ['POL', 'VO'], category: 'animais', level: 2, audio: null },
+    { id: 'camelo', word: 'CAMELO', syllables: ['CA', 'ME', 'LO'], category: 'animais', level: 2, audio: null },
+    { id: 'ovelha', word: 'OVELHA', syllables: ['O', 'VE', 'LHA'], category: 'animais', level: 3, audio: null },
+    { id: 'minhoca', word: 'MINHOCA', syllables: ['MI', 'NHO', 'CA'], category: 'animais', level: 3, audio: null },
+    { id: 'onca', word: 'ONÇA', syllables: ['ON', 'ÇA'], category: 'animais', level: 3, audio: null },
+    { id: 'pavao', word: 'PAVÃO', syllables: ['PA', 'VÃO'], category: 'animais', level: 3, audio: null },
+
+    // Comidas (+13)
+    { id: 'bala', word: 'BALA', syllables: ['BA', 'LA'], category: 'comidas', level: 1, audio: null },
+    { id: 'jaca', word: 'JACA', syllables: ['JA', 'CA'], category: 'comidas', level: 1, audio: null },
+    { id: 'figo', word: 'FIGO', syllables: ['FI', 'GO'], category: 'comidas', level: 1, audio: null },
+    { id: 'batata', word: 'BATATA', syllables: ['BA', 'TA', 'TA'], category: 'comidas', level: 2, audio: null },
+    { id: 'pudim', word: 'PUDIM', syllables: ['PU', 'DIM'], category: 'comidas', level: 2, audio: null },
+    { id: 'torta', word: 'TORTA', syllables: ['TOR', 'TA'], category: 'comidas', level: 2, audio: null },
+    { id: 'goiaba', word: 'GOIABA', syllables: ['GOI', 'A', 'BA'], category: 'comidas', level: 2, audio: null },
+    { id: 'sorvete', word: 'SORVETE', syllables: ['SOR', 'VE', 'TE'], category: 'comidas', level: 2, audio: null },
+    { id: 'mamao', word: 'MAMÃO', syllables: ['MA', 'MÃO'], category: 'comidas', level: 3, audio: null },
+    { id: 'coxinha', word: 'COXINHA', syllables: ['CO', 'XI', 'NHA'], category: 'comidas', level: 3, audio: null },
+    { id: 'pacoca', word: 'PAÇOCA', syllables: ['PA', 'ÇO', 'CA'], category: 'comidas', level: 3, audio: null },
+    { id: 'torrada', word: 'TORRADA', syllables: ['TOR', 'RA', 'DA'], category: 'comidas', level: 3, audio: null },
+    { id: 'ervilha', word: 'ERVILHA', syllables: ['ER', 'VI', 'LHA'], category: 'comidas', level: 3, audio: null },
+
+    // Objetos (+12)
+    { id: 'luva', word: 'LUVA', syllables: ['LU', 'VA'], category: 'objetos', level: 1, audio: null },
+    { id: 'mesa', word: 'MESA', syllables: ['ME', 'SA'], category: 'objetos', level: 1, audio: null },
+    { id: 'sino', word: 'SINO', syllables: ['SI', 'NO'], category: 'objetos', level: 1, audio: null },
+    { id: 'porta', word: 'PORTA', syllables: ['POR', 'TA'], category: 'objetos', level: 2, audio: null },
+    { id: 'tapete', word: 'TAPETE', syllables: ['TA', 'PE', 'TE'], category: 'objetos', level: 2, audio: null },
+    { id: 'castelo', word: 'CASTELO', syllables: ['CAS', 'TE', 'LO'], category: 'objetos', level: 2, audio: null },
+    { id: 'martelo', word: 'MARTELO', syllables: ['MAR', 'TE', 'LO'], category: 'objetos', level: 2, audio: null },
+    { id: 'tambor', word: 'TAMBOR', syllables: ['TAM', 'BOR'], category: 'objetos', level: 2, audio: null },
+    { id: 'aviao', word: 'AVIÃO', syllables: ['A', 'VI', 'ÃO'], category: 'objetos', level: 3, audio: null },
+    { id: 'espelho', word: 'ESPELHO', syllables: ['ES', 'PE', 'LHO'], category: 'objetos', level: 3, audio: null },
+    { id: 'mochila', word: 'MOCHILA', syllables: ['MO', 'CHI', 'LA'], category: 'objetos', level: 3, audio: null },
+    { id: 'onibus', word: 'ÔNIBUS', syllables: ['Ô', 'NI', 'BUS'], category: 'objetos', level: 3, audio: null },
+
+    // Natureza (+12)
+    { id: 'gelo', word: 'GELO', syllables: ['GE', 'LO'], category: 'natureza', level: 1, audio: null },
+    { id: 'lama', word: 'LAMA', syllables: ['LA', 'MA'], category: 'natureza', level: 1, audio: null },
+    { id: 'mata', word: 'MATA', syllables: ['MA', 'TA'], category: 'natureza', level: 1, audio: null },
+    { id: 'vento', word: 'VENTO', syllables: ['VEN', 'TO'], category: 'natureza', level: 2, audio: null },
+    { id: 'trigo', word: 'TRIGO', syllables: ['TRI', 'GO'], category: 'natureza', level: 2, audio: null },
+    { id: 'bambu', word: 'BAMBU', syllables: ['BAM', 'BU'], category: 'natureza', level: 2, audio: null },
+    { id: 'planeta', word: 'PLANETA', syllables: ['PLA', 'NE', 'TA'], category: 'natureza', level: 2, audio: null },
+    { id: 'galho', word: 'GALHO', syllables: ['GA', 'LHO'], category: 'natureza', level: 3, audio: null },
+    { id: 'serra', word: 'SERRA', syllables: ['SER', 'RA'], category: 'natureza', level: 3, audio: null },
+    { id: 'cipo', word: 'CIPÓ', syllables: ['CI', 'PÓ'], category: 'natureza', level: 3, audio: null },
+    { id: 'fumaca', word: 'FUMAÇA', syllables: ['FU', 'MA', 'ÇA'], category: 'natureza', level: 3, audio: null },
+    { id: 'fossil', word: 'FÓSSIL', syllables: ['FÓS', 'SIL'], category: 'natureza', level: 3, audio: null }
   ];
 
   window.AppPhrases = [
-    // Animais (7)
+    // Animais (13)
     { id: 'p_gato', wordId: 'gato', words: ['O', 'GATO', 'PULA'], distractors: ['CORRE', 'A'], category: 'animais', level: 1 },
     { id: 'p_pato', wordId: 'pato', words: ['O', 'PATO', 'NADA'], distractors: ['VOA', 'A'], category: 'animais', level: 1 },
     { id: 'p_sapo', wordId: 'sapo', words: ['O', 'SAPO', 'CANTA'], distractors: ['DORME', 'A'], category: 'animais', level: 1 },
@@ -149,8 +208,14 @@
     { id: 'p_macaco', wordId: 'macaco', words: ['O', 'MACACO', 'COME', 'BANANA'], distractors: ['BEBE', 'A'], category: 'animais', level: 2 },
     { id: 'p_leao', wordId: 'leao', words: ['O', 'LEÃO', 'É', 'FORTE'], distractors: ['PEQUENO', 'A'], category: 'animais', level: 3 },
     { id: 'p_passaro', wordId: 'passaro', words: ['O', 'PÁSSARO', 'VOA', 'ALTO'], distractors: ['BAIXO', 'A'], category: 'animais', level: 3 },
+    { id: 'p_galo', wordId: 'galo', words: ['O', 'GALO', 'CANTA'], distractors: ['NADA', 'A'], category: 'animais', level: 1 },
+    { id: 'p_siri', wordId: 'siri', words: ['O', 'SIRI', 'ANDA'], distractors: ['VOA', 'A'], category: 'animais', level: 1 },
+    { id: 'p_cavalo', wordId: 'cavalo', words: ['O', 'CAVALO', 'CORRE'], distractors: ['VOA', 'A'], category: 'animais', level: 2 },
+    { id: 'p_polvo', wordId: 'polvo', words: ['O', 'POLVO', 'NADA', 'BEM'], distractors: ['VOA', 'A'], category: 'animais', level: 2 },
+    { id: 'p_ovelha', wordId: 'ovelha', words: ['A', 'OVELHA', 'É', 'MACIA'], distractors: ['DURA', 'O'], category: 'animais', level: 3 },
+    { id: 'p_pavao', wordId: 'pavao', words: ['O', 'PAVÃO', 'É', 'COLORIDO'], distractors: ['TRISTE', 'A'], category: 'animais', level: 3 },
 
-    // Comidas (7)
+    // Comidas (13)
     { id: 'p_bolo', wordId: 'bolo', words: ['O', 'BOLO', 'É', 'DOCE'], distractors: ['AZEDO', 'A'], category: 'comidas', level: 1 },
     { id: 'p_suco', wordId: 'suco', words: ['O', 'SUCO', 'ESTÁ', 'BOM'], distractors: ['QUENTE', 'A'], category: 'comidas', level: 1 },
     { id: 'p_uva', wordId: 'uva', words: ['A', 'UVA', 'É', 'ROXA'], distractors: ['AZUL', 'O'], category: 'comidas', level: 1 },
@@ -158,34 +223,69 @@
     { id: 'p_banana', wordId: 'banana', words: ['A', 'BANANA', 'É', 'AMARELA'], distractors: ['VERDE', 'O'], category: 'comidas', level: 2 },
     { id: 'p_maca', wordId: 'maca', words: ['A', 'MAÇÃ', 'É', 'VERMELHA'], distractors: ['AZUL', 'O'], category: 'comidas', level: 3 },
     { id: 'p_picole', wordId: 'picole', words: ['O', 'PICOLÉ', 'É', 'GELADO'], distractors: ['QUENTE', 'A'], category: 'comidas', level: 3 },
+    { id: 'p_bala', wordId: 'bala', words: ['A', 'BALA', 'É', 'DOCE'], distractors: ['AZEDA', 'O'], category: 'comidas', level: 1 },
+    { id: 'p_figo', wordId: 'figo', words: ['O', 'FIGO', 'É', 'ROXO'], distractors: ['AZUL', 'A'], category: 'comidas', level: 1 },
+    { id: 'p_torta', wordId: 'torta', words: ['A', 'TORTA', 'ESTÁ', 'BOA'], distractors: ['FRIA', 'O'], category: 'comidas', level: 2 },
+    { id: 'p_sorvete', wordId: 'sorvete', words: ['O', 'SORVETE', 'É', 'GELADO'], distractors: ['QUENTE', 'A'], category: 'comidas', level: 2 },
+    { id: 'p_mamao', wordId: 'mamao', words: ['O', 'MAMÃO', 'É', 'DOCE'], distractors: ['AZEDO', 'A'], category: 'comidas', level: 3 },
+    { id: 'p_torrada', wordId: 'torrada', words: ['A', 'TORRADA', 'ESTÁ', 'QUENTE'], distractors: ['GELADA', 'O'], category: 'comidas', level: 3 },
 
-    // Objetos (6)
+    // Objetos (12)
     { id: 'p_bola', wordId: 'bola', words: ['A', 'BOLA', 'ROLA'], distractors: ['VOA', 'O'], category: 'objetos', level: 1 },
     { id: 'p_pipa', wordId: 'pipa', words: ['A', 'PIPA', 'SOBE'], distractors: ['NADA', 'O'], category: 'objetos', level: 1 },
     { id: 'p_barco', wordId: 'barco', words: ['O', 'BARCO', 'NAVEGA'], distractors: ['VOA', 'A'], category: 'objetos', level: 2 },
     { id: 'p_foguete', wordId: 'foguete', words: ['O', 'FOGUETE', 'VOA', 'ALTO'], distractors: ['NADA', 'A'], category: 'objetos', level: 2 },
     { id: 'p_chave', wordId: 'chave', words: ['A', 'CHAVE', 'É', 'DOURADA'], distractors: ['GELADA', 'O'], category: 'objetos', level: 3 },
     { id: 'p_balao', wordId: 'balao', words: ['O', 'BALÃO', 'É', 'ROSA'], distractors: ['VERDE', 'A'], category: 'objetos', level: 3 },
+    { id: 'p_luva', wordId: 'luva', words: ['A', 'LUVA', 'AQUECE'], distractors: ['VOA', 'O'], category: 'objetos', level: 1 },
+    { id: 'p_sino', wordId: 'sino', words: ['O', 'SINO', 'TOCA'], distractors: ['DORME', 'A'], category: 'objetos', level: 1 },
+    { id: 'p_castelo', wordId: 'castelo', words: ['O', 'CASTELO', 'É', 'GRANDE'], distractors: ['PEQUENO', 'A'], category: 'objetos', level: 2 },
+    { id: 'p_tambor', wordId: 'tambor', words: ['O', 'TAMBOR', 'FAZ', 'SOM'], distractors: ['VOA', 'A'], category: 'objetos', level: 2 },
+    { id: 'p_aviao', wordId: 'aviao', words: ['O', 'AVIÃO', 'VOA', 'ALTO'], distractors: ['NADA', 'A'], category: 'objetos', level: 3 },
+    { id: 'p_mochila', wordId: 'mochila', words: ['A', 'MOCHILA', 'É', 'AZUL'], distractors: ['VERDE', 'O'], category: 'objetos', level: 3 },
 
-    // Natureza (6)
+    // Natureza (12)
     { id: 'p_sol', wordId: 'sol', words: ['O', 'SOL', 'BRILHA'], distractors: ['CHOVE', 'A'], category: 'natureza', level: 1 },
     { id: 'p_lua', wordId: 'lua', words: ['A', 'LUA', 'APARECE'], distractors: ['CORRE', 'O'], category: 'natureza', level: 1 },
     { id: 'p_flor', wordId: 'flor', words: ['A', 'FLOR', 'É', 'BONITA'], distractors: ['GELADA', 'O'], category: 'natureza', level: 2 },
     { id: 'p_estrela', wordId: 'estrela', words: ['A', 'ESTRELA', 'BRILHA'], distractors: ['NADA', 'O'], category: 'natureza', level: 2 },
     { id: 'p_chuva', wordId: 'chuva', words: ['A', 'CHUVA', 'CAI'], distractors: ['SOBE', 'O'], category: 'natureza', level: 3 },
-    { id: 'p_arvore', wordId: 'arvore', words: ['A', 'ÁRVORE', 'É', 'VERDE'], distractors: ['ROXA', 'O'], category: 'natureza', level: 3 }
+    { id: 'p_arvore', wordId: 'arvore', words: ['A', 'ÁRVORE', 'É', 'VERDE'], distractors: ['ROXA', 'O'], category: 'natureza', level: 3 },
+    { id: 'p_gelo', wordId: 'gelo', words: ['O', 'GELO', 'É', 'FRIO'], distractors: ['QUENTE', 'A'], category: 'natureza', level: 1 },
+    { id: 'p_mata', wordId: 'mata', words: ['A', 'MATA', 'É', 'VERDE'], distractors: ['ROXA', 'O'], category: 'natureza', level: 1 },
+    { id: 'p_vento', wordId: 'vento', words: ['O', 'VENTO', 'SOPRA'], distractors: ['CAI', 'A'], category: 'natureza', level: 2 },
+    { id: 'p_planeta', wordId: 'planeta', words: ['O', 'PLANETA', 'GIRA'], distractors: ['PULA', 'A'], category: 'natureza', level: 2 },
+    { id: 'p_galho', wordId: 'galho', words: ['O', 'GALHO', 'TEM', 'FOLHA'], distractors: ['CHUVA', 'A'], category: 'natureza', level: 3 },
+    { id: 'p_serra', wordId: 'serra', words: ['A', 'SERRA', 'É', 'ALTA'], distractors: ['BAIXA', 'O'], category: 'natureza', level: 3 }
   ];
 
   var RHYME_GROUPS = [
     ['gato', 'pato', 'rato', 'sapato'],
     ['vela', 'estrela', 'panela'],
-    ['leao', 'tubarao', 'limao', 'balao', 'vulcao'],
-    ['foca', 'pipoca'],
+    ['leao', 'tubarao', 'limao', 'balao', 'vulcao', 'pavao', 'mamao', 'aviao'],
+    ['foca', 'pipoca', 'minhoca', 'pacoca'],
     ['bota', 'gota'],
-    ['uva', 'chuva'],
+    ['uva', 'chuva', 'luva'],
     ['tomate', 'abacate'],
-    ['galinha', 'pinha'],
-    ['cafe', 'jacare', 'picole']
+    ['galinha', 'pinha', 'coxinha'],
+    ['cafe', 'jacare', 'picole'],
+    ['galo', 'cavalo'],
+    ['tatu', 'caju', 'peru', 'bambu'],
+    ['camelo', 'gelo'],
+    ['castelo', 'martelo'],
+    ['abelha', 'ovelha'],
+    ['coelho', 'espelho'],
+    ['ilha', 'ervilha'],
+    ['bala', 'mala'],
+    ['vaca', 'jaca'],
+    ['figo', 'trigo'],
+    ['batata', 'mata'],
+    ['torta', 'porta'],
+    ['foguete', 'sorvete', 'tapete'],
+    ['cama', 'lama'],
+    ['flor', 'tambor'],
+    ['caneta', 'planeta'],
+    ['terra', 'serra']
   ];
 
   var RHYME_GROUP_INDEX = {};
