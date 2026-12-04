@@ -95,6 +95,10 @@ AUDIO_EXTS = {'.mp3', '.ogg', '.wav', '.m4a', '.webm'}
 MAX_BODY_BYTES = 64 * 1024
 MAX_IMPORT_WORDS = 200
 STAT_MAX = 99
+PARENT_SESSION_TTL_SECONDS = 15 * 60
+DASHBOARD_WEEKS = 8
+HARDEST_LIMIT = 5
+PARENT_LIMITER_KEY = '__parent__'
 PIN_MAX_FAILS = 5
 PIN_WINDOW_SECONDS = 60.0
 SESSION_TTL_DAYS = 30
@@ -207,6 +211,8 @@ class Database:
         self.db_path = Path(db_path)
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         self.write_lock = threading.Lock()
+        self.parent_sessions = {}
+        self.parent_lock = threading.Lock()
         self._init_schema()
 
     def connect(self):
@@ -266,6 +272,30 @@ class Database:
                         FOREIGN KEY (profile_id) REFERENCES profiles(id) ON DELETE CASCADE
                     )
                     '''
+                )
+                conn.execute(
+                    '''
+                    CREATE TABLE IF NOT EXISTS app_settings (
+                        key TEXT PRIMARY KEY,
+                        value TEXT NOT NULL
+                    )
+                    '''
+                )
+                conn.execute(
+                    '''
+                    CREATE TABLE IF NOT EXISTS activity_log (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        profile_id TEXT NOT NULL,
+                        kind TEXT NOT NULL,
+                        word_id TEXT NOT NULL,
+                        mode TEXT,
+                        created_at TEXT NOT NULL,
+                        FOREIGN KEY (profile_id) REFERENCES profiles(id) ON DELETE CASCADE
+                    )
+                    '''
+                )
+                conn.execute(
+                    'CREATE INDEX IF NOT EXISTS idx_activity_profile_time ON activity_log(profile_id, created_at)'
                 )
                 conn.execute(
                     '''
@@ -685,6 +715,7 @@ class Database:
                 if existing is None:
                     is_new = True
                     modes = [mode_id] if mode_id else []
+                    mode_added = bool(mode_id)
                     count = 1
                     conn.execute(
                         '''
@@ -703,6 +734,7 @@ class Database:
                     except Exception:
                         modes = []
                     modes = [m for m in modes if m in VALID_MODES]
+                    mode_added = bool(mode_id and mode_id not in modes)
                     if mode_id and mode_id not in modes:
                         modes.append(mode_id)
                     count = int(existing['count'] or 0) + 1
@@ -715,6 +747,14 @@ class Database:
                         (json.dumps(modes), count, now, profile_id, word_id),
                     )
 
+                if mode_added:
+                    conn.execute(
+                        '''
+                        INSERT INTO activity_log (profile_id, kind, word_id, mode, created_at)
+                        VALUES (?, 'mastered', ?, ?, ?)
+                        ''',
+                        (profile_id, word_id, mode_id, now),
+                    )
                 conn.execute(
                     'UPDATE profiles SET updated_at = ? WHERE id = ?',
                     (now, profile_id),
@@ -772,6 +812,14 @@ class Database:
                 else:
                     errors = max(errors - 1, 0)
                     hints = max(hints - 1, 0)
+                if kind in ('error', 'hint'):
+                    conn.execute(
+                        '''
+                        INSERT INTO activity_log (profile_id, kind, word_id, mode, created_at)
+                        VALUES (?, ?, ?, NULL, ?)
+                        ''',
+                        (row['id'], kind, word_id, now),
+                    )
                 if existing is None and errors == 0 and hints == 0:
                     conn.execute('COMMIT')
                     return {'stat': {'errors': 0, 'hints': 0}}
@@ -800,6 +848,172 @@ class Database:
                 raise
             finally:
                 conn.close()
+
+    # ------------------------------------------------------------------
+    # Área de Pais / Professor (PIN único do responsável)
+    # ------------------------------------------------------------------
+
+    def _get_parent_pin(self, conn):
+        rows = conn.execute(
+            "SELECT key, value FROM app_settings WHERE key IN ('parent_pin_salt', 'parent_pin_hash')"
+        ).fetchall()
+        values = {r['key']: r['value'] for r in rows}
+        if 'parent_pin_salt' in values and 'parent_pin_hash' in values:
+            return values['parent_pin_salt'], values['parent_pin_hash']
+        return None
+
+    def parent_status(self):
+        conn = self.connect()
+        try:
+            return {'configured': self._get_parent_pin(conn) is not None}
+        finally:
+            conn.close()
+
+    def _issue_parent_token(self):
+        token = secrets.token_urlsafe(32)
+        now = time.monotonic()
+        with self.parent_lock:
+            expired = [t for t, exp in self.parent_sessions.items() if exp <= now]
+            for t in expired:
+                del self.parent_sessions[t]
+            self.parent_sessions[token] = now + PARENT_SESSION_TTL_SECONDS
+        return token
+
+    def require_parent(self, token):
+        now = time.monotonic()
+        with self.parent_lock:
+            exp = self.parent_sessions.get(token) if token else None
+            if exp is None or exp <= now:
+                self.parent_sessions.pop(token, None)
+                raise ApiError(401, 'Acesso dos pais expirado. Digite o PIN novamente.')
+            self.parent_sessions[token] = now + PARENT_SESSION_TTL_SECONDS
+
+    def parent_setup(self, pin):
+        if not isinstance(pin, str) or not PIN_RE.match(pin):
+            raise ApiError(400, 'O PIN precisa ter exatamente 4 números.')
+        with self.write_lock:
+            conn = self.connect()
+            try:
+                conn.execute('BEGIN IMMEDIATE')
+                if self._get_parent_pin(conn) is not None:
+                    raise ApiError(409, 'O PIN dos pais já foi definido.')
+                salt, digest = hash_pin(pin)
+                conn.execute(
+                    "INSERT INTO app_settings (key, value) VALUES ('parent_pin_salt', ?)",
+                    (salt,),
+                )
+                conn.execute(
+                    "INSERT INTO app_settings (key, value) VALUES ('parent_pin_hash', ?)",
+                    (digest,),
+                )
+                conn.execute('COMMIT')
+            except Exception:
+                conn.execute('ROLLBACK')
+                raise
+            finally:
+                conn.close()
+        return {'token': self._issue_parent_token()}
+
+    def parent_unlock(self, pin, client_ip, limiter):
+        conn = self.connect()
+        try:
+            stored = self._get_parent_pin(conn)
+        finally:
+            conn.close()
+        if stored is None:
+            raise ApiError(409, 'O PIN dos pais ainda não foi definido.')
+        if limiter.is_blocked(client_ip, PARENT_LIMITER_KEY):
+            raise ApiError(429, 'Muitas tentativas. Espere um minutinho e tente de novo.')
+        if not verify_pin(pin or '', stored[0], stored[1]):
+            limiter.record_failure(client_ip, PARENT_LIMITER_KEY)
+            raise ApiError(403, 'PIN incorreto.')
+        limiter.clear(client_ip, PARENT_LIMITER_KEY)
+        return {'token': self._issue_parent_token()}
+
+    def get_dashboard(self):
+        today = datetime.now(timezone.utc).date()
+        this_monday = today - timedelta(days=today.weekday())
+        week_starts = [
+            this_monday - timedelta(weeks=i) for i in range(DASHBOARD_WEEKS - 1, -1, -1)
+        ]
+        week_index = {d.isoformat(): i for i, d in enumerate(week_starts)}
+        cutoff = week_starts[0].isoformat()
+
+        conn = self.connect()
+        try:
+            profiles = conn.execute(
+                'SELECT id, name, avatar, updated_at FROM profiles ORDER BY name COLLATE NOCASE'
+            ).fetchall()
+            result = []
+            for p in profiles:
+                pid = p['id']
+                modes_count = {m: 0 for m in VALID_MODES}
+                unlocked = 0
+                for r in conn.execute(
+                    'SELECT modes_json FROM profile_progress WHERE profile_id = ?', (pid,)
+                ):
+                    unlocked += 1
+                    try:
+                        modes = json.loads(r['modes_json'])
+                    except Exception:
+                        modes = []
+                    if isinstance(modes, list):
+                        for m in set(modes):
+                            if m in modes_count:
+                                modes_count[m] += 1
+
+                hardest = []
+                for r in conn.execute(
+                    '''
+                    SELECT word_id, errors, hints FROM word_stats
+                    WHERE profile_id = ? AND (errors > 0 OR hints > 0)
+                    ORDER BY (errors * 2 + hints) DESC, word_id
+                    LIMIT ?
+                    ''',
+                    (pid, HARDEST_LIMIT),
+                ):
+                    hardest.append({
+                        'wordId': r['word_id'],
+                        'errors': int(r['errors']),
+                        'hints': int(r['hints']),
+                    })
+
+                weekly = [
+                    {'weekStart': d.isoformat(), 'mastered': 0, 'errors': 0, 'hints': 0}
+                    for d in week_starts
+                ]
+                for r in conn.execute(
+                    '''
+                    SELECT kind, substr(created_at, 1, 10) AS day FROM activity_log
+                    WHERE profile_id = ? AND created_at >= ?
+                    ''',
+                    (pid, cutoff),
+                ):
+                    try:
+                        day = datetime.strptime(r['day'], '%Y-%m-%d').date()
+                    except ValueError:
+                        continue
+                    monday = (day - timedelta(days=day.weekday())).isoformat()
+                    idx = week_index.get(monday)
+                    if idx is None:
+                        continue
+                    key = {'mastered': 'mastered', 'error': 'errors', 'hint': 'hints'}.get(r['kind'])
+                    if key:
+                        weekly[idx][key] += 1
+
+                result.append({
+                    'id': pid,
+                    'name': p['name'],
+                    'avatar': p['avatar'],
+                    'lastActive': p['updated_at'],
+                    'unlockedCount': unlocked,
+                    'modes': modes_count,
+                    'hardest': hardest,
+                    'weekly': weekly,
+                })
+            return {'profiles': result}
+        finally:
+            conn.close()
 
     def update_settings(self, token, raw_settings):
         now = utc_now_iso()
@@ -863,6 +1077,10 @@ class Database:
                 )
                 conn.execute(
                     'DELETE FROM word_stats WHERE profile_id = ?',
+                    (row['id'],),
+                )
+                conn.execute(
+                    'DELETE FROM activity_log WHERE profile_id = ?',
                     (row['id'],),
                 )
                 conn.execute(
@@ -1175,6 +1393,25 @@ class LetrinhasHandler(BaseHTTPRequestHandler):
             body = self._read_json_body(required=True)
             result = db.unlock_word(token, body.get('wordId'), body.get('modeId'))
             self._send_json(200, result)
+            return
+
+        if method == 'GET' and path == '/api/parent/status':
+            self._send_json(200, db.parent_status())
+            return
+
+        if method == 'POST' and path == '/api/parent/setup':
+            body = self._read_json_body(required=True)
+            self._send_json(200, db.parent_setup(body.get('pin')))
+            return
+
+        if method == 'POST' and path == '/api/parent/unlock':
+            body = self._read_json_body(required=True)
+            self._send_json(200, db.parent_unlock(body.get('pin'), self._client_ip(), limiter))
+            return
+
+        if method == 'GET' and path == '/api/parent/dashboard':
+            db.require_parent(token)
+            self._send_json(200, db.get_dashboard())
             return
 
         if method == 'POST' and path == '/api/me/stats':

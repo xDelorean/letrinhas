@@ -64,6 +64,9 @@ class LetrinhasServerTests(unittest.TestCase):
         self.assertIn('Letrinhas', html)
         self.assertIn(f'name="app-version" content="{srv.APP_VERSION}"', html)
 
+        st, parent_js = self.request('GET', '/js/parent.js')
+        self.assertEqual(st, 200)
+
         st, js_body = self.request('GET', '/js/app.js')
         self.assertEqual(st, 200)
         self.assertIn('AppStorage', js_body)
@@ -214,6 +217,71 @@ class LetrinhasServerTests(unittest.TestCase):
         self.request('POST', '/api/me/stats', body={'wordId': 'sol', 'kind': 'error'}, token=tok_b)
         st, reset_b = self.request('POST', '/api/me/reset-progress', body={}, token=tok_b)
         self.assertEqual(reset_b['data']['stats'], {})
+
+    def test_parent_area_pin_and_dashboard(self):
+        st, status = self.request('GET', '/api/parent/status')
+        self.assertEqual((st, status['configured']), (200, False))
+
+        st, _ = self.request('GET', '/api/parent/dashboard')
+        self.assertEqual(st, 401)
+        st, _ = self.request('POST', '/api/parent/unlock', body={'pin': '1234'})
+        self.assertEqual(st, 409)
+        st, _ = self.request('POST', '/api/parent/setup', body={'pin': '12'})
+        self.assertEqual(st, 400)
+
+        st, setup = self.request('POST', '/api/parent/setup', body={'pin': '4321'})
+        self.assertEqual(st, 200)
+        st, _ = self.request('POST', '/api/parent/setup', body={'pin': '1111'})
+        self.assertEqual(st, 409)
+        st, status = self.request('GET', '/api/parent/status')
+        self.assertTrue(status['configured'])
+
+        # Token de perfil infantil não abre a área dos pais.
+        _, a = self.request('POST', '/api/profiles', body={'name': 'Bia', 'avatar': 'foca'})
+        tok = a['token']
+        st, _ = self.request('GET', '/api/parent/dashboard', token=tok)
+        self.assertEqual(st, 401)
+
+        self.request('POST', '/api/me/unlock', body={'wordId': 'gato', 'modeId': 'missing-letter'}, token=tok)
+        self.request('POST', '/api/me/unlock', body={'wordId': 'gato', 'modeId': 'missing-letter'}, token=tok)
+        self.request('POST', '/api/me/unlock', body={'wordId': 'gato', 'modeId': 'dictation'}, token=tok)
+        self.request('POST', '/api/me/unlock', body={'wordId': 'sol', 'modeId': 'missing-letter'}, token=tok)
+        for _ in range(2):
+            self.request('POST', '/api/me/stats', body={'wordId': 'sol', 'kind': 'error'}, token=tok)
+        self.request('POST', '/api/me/stats', body={'wordId': 'gato', 'kind': 'hint'}, token=tok)
+
+        st, bad = self.request('POST', '/api/parent/unlock', body={'pin': '0000'})
+        self.assertEqual(st, 403)
+        st, unlocked = self.request('POST', '/api/parent/unlock', body={'pin': '4321'})
+        self.assertEqual(st, 200)
+        ptok = unlocked['token']
+
+        st, dash = self.request('GET', '/api/parent/dashboard', token=ptok)
+        self.assertEqual(st, 200)
+        self.assertEqual(len(dash['profiles']), 1)
+        prof = dash['profiles'][0]
+        self.assertEqual(prof['name'], 'Bia')
+        self.assertEqual(prof['unlockedCount'], 2)
+        self.assertEqual(prof['modes']['missing-letter'], 2)
+        self.assertEqual(prof['modes']['dictation'], 1)
+        self.assertEqual(prof['hardest'][0], {'wordId': 'sol', 'errors': 2, 'hints': 0})
+        self.assertEqual(len(prof['weekly']), srv.DASHBOARD_WEEKS)
+        last = prof['weekly'][-1]
+        # gato(2 modos) + sol(1 modo) = 3 dominâncias novas; repetição não conta.
+        self.assertEqual((last['mastered'], last['errors'], last['hints']), (3, 2, 1))
+
+        # Excluir o perfil limpa seus dados do painel.
+        self.request('POST', '/api/me/reset-progress', body={}, token=tok)
+        st, dash = self.request('GET', '/api/parent/dashboard', token=ptok)
+        self.assertEqual(dash['profiles'][0]['weekly'][-1]['mastered'], 0)
+
+    def test_parent_pin_rate_limit(self):
+        self.request('POST', '/api/parent/setup', body={'pin': '4321'})
+        for _ in range(srv.PIN_MAX_FAILS):
+            st, _ = self.request('POST', '/api/parent/unlock', body={'pin': '0000'})
+            self.assertEqual(st, 403)
+        st, _ = self.request('POST', '/api/parent/unlock', body={'pin': '4321'})
+        self.assertEqual(st, 429)
 
     def test_update_profile_pin_revokes_other_sessions_and_delete(self):
         _, p1 = self.request('POST', '/api/profiles', body={'name': 'Nina', 'avatar': 'tucano', 'pin': '1111'})

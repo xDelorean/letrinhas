@@ -583,6 +583,8 @@
         (state.profilesLoading
           ? '<p class="loading-text">Buscando perfis...</p>'
           : '<main class="profiles-grid" aria-label="Perfis de jogadores">' + cardsHtml + '</main>') +
+        '<div class="parent-entry"><button type="button" class="parent-entry-btn" id="parent-area-btn">' +
+          window.AppIcons.lock + '<span>ÁREA DOS PAIS</span></button></div>' +
         renderVersionFooterHtml() +
       '</div>';
 
@@ -615,6 +617,13 @@
     }
 
     var addBtn = document.getElementById('add-profile-btn');
+    var parentBtn = document.getElementById('parent-area-btn');
+    if (parentBtn) {
+      parentBtn.addEventListener('click', function () {
+        window.AppAudio.playEffect('tap');
+        if (window.AppParent) window.AppParent.open();
+      });
+    }
     if (addBtn) {
       addBtn.addEventListener('click', function () {
         window.AppAudio.playEffect('tap');

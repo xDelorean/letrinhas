@@ -21,7 +21,7 @@ Base atual: 8 modos de jogo, 100 palavras ilustradas (Níveis 1, 2 e 3), 26 mini
 
 ## Fase 3 — Área de Pais / Professor (protegida por PIN)
 
-- [ ] **Painel de acompanhamento**: visão consolidada dos perfis exibindo palavras dominadas por modo, palavras com maior dificuldade e evolução semanal.
+- [x] **Painel de acompanhamento**: visão consolidada dos perfis exibindo palavras dominadas por modo, palavras com maior dificuldade e evolução semanal.
 - [ ] **Palavras personalizadas da família/turma**: cadastro de palavras extras no SQLite (nomes da criança, familiares, pets) com foto/ícone e gravação opcional de voz pelo microfone do navegador.
 - [ ] **Configurações pedagógicas travadas por perfil**: definir opções de apoio adequadas à idade (ex.: *Letras Intrusas*, *minúsculas*, *Cores nas vogais*) bloqueadas contra alteração acidental pela criança.
 

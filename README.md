@@ -64,6 +64,7 @@ O **Letrinhas** transforma a prática de leitura, consciência silábica e escri
 │   ├── storage.js        # Cliente REST com fila de sync + fallback localStorage
 │   ├── drag.js           # Suporte unificado a toque/mouse (clique e arrastar)
 │   ├── confetti.js       # Animação de confetes na conclusão
+│   ├── parent.js         # Área de Pais / Professor (PIN único e painel de acompanhamento)
 │   └── app.js            # Controlador de telas, modos de jogo, álbum e modais
 └── tests/
     └── test_server.py    # Testes unitários, segurança, PIN e concorrência HTTP
@@ -81,6 +82,10 @@ O **Letrinhas** transforma a prática de leitura, consciência silábica e escri
 | `DELETE /api/me` | `Bearer` | Exclui o perfil atual e seus dados |
 | `POST /api/me/unlock` | `Bearer` | Registra palavra e modo concluído no progresso |
 | `POST /api/me/stats` | `Bearer` | Registra `error`, `hint` ou `clean` (acerto sem ajuda) por palavra, base da repetição espaçada |
+| `GET /api/parent/status` | — | Informa se o PIN dos pais já foi definido |
+| `POST /api/parent/setup` | — | Define o PIN único dos pais (só funciona na primeira vez) e abre a sessão dos pais |
+| `POST /api/parent/unlock` | — | Valida o PIN dos pais (com limite de tentativas) e devolve um token de 15 min |
+| `GET /api/parent/dashboard` | `Bearer` (pais) | Painel: palavras dominadas por modo, maiores dificuldades e evolução semanal por perfil |
 | `PATCH /api/me/settings` | `Bearer` | Salva preferências pedagógicas, tema e nível do perfil |
 | `POST /api/me/reset-progress` | `Bearer` | Zera apenas o álbum do perfil autenticado |
 | `POST /api/me/import` | `Bearer` | Importa progresso legado salvo no navegador |
