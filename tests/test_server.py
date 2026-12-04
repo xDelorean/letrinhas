@@ -175,6 +175,46 @@ class LetrinhasServerTests(unittest.TestCase):
         _, me_b = self.request('GET', '/api/me', token=tok_b)
         self.assertIn('sol', me_b['data']['unlocked'])
 
+    def test_word_stats_errors_hints_and_decay(self):
+        _, a = self.request('POST', '/api/profiles', body={'name': 'Bia', 'avatar': 'foca'})
+        _, b = self.request('POST', '/api/profiles', body={'name': 'Leo', 'avatar': 'lobo'})
+        tok_a, tok_b = a['token'], b['token']
+        self.assertEqual(a['data']['stats'], {})
+
+        for _ in range(3):
+            st, res = self.request('POST', '/api/me/stats', body={'wordId': 'gato', 'kind': 'error'}, token=tok_a)
+            self.assertEqual(st, 200)
+        st, res = self.request('POST', '/api/me/stats', body={'wordId': 'gato', 'kind': 'hint'}, token=tok_a)
+        self.assertEqual(res['stat'], {'errors': 3, 'hints': 1})
+
+        # Estatísticas não contam como figurinhas desbloqueadas.
+        _, me = self.request('GET', '/api/me', token=tok_a)
+        self.assertEqual(me['data']['stats']['gato'], {'errors': 3, 'hints': 1})
+        self.assertEqual(me['data']['unlocked'], {})
+        _, profiles = self.request('GET', '/api/profiles')
+        bia = [p for p in profiles['profiles'] if p['name'] == 'Bia'][0]
+        self.assertEqual(bia['unlockedCount'], 0)
+
+        # Acerto limpo "esfria" a dificuldade.
+        st, res = self.request('POST', '/api/me/stats', body={'wordId': 'gato', 'kind': 'clean'}, token=tok_a)
+        self.assertEqual(res['stat'], {'errors': 2, 'hints': 0})
+        for _ in range(5):
+            self.request('POST', '/api/me/stats', body={'wordId': 'gato', 'kind': 'clean'}, token=tok_a)
+        _, me = self.request('GET', '/api/me', token=tok_a)
+        self.assertNotIn('gato', me['data']['stats'])
+
+        # Validações e isolamento.
+        st, _ = self.request('POST', '/api/me/stats', body={'wordId': 'BAD ID!', 'kind': 'error'}, token=tok_a)
+        self.assertEqual(st, 400)
+        st, _ = self.request('POST', '/api/me/stats', body={'wordId': 'gato', 'kind': 'x'}, token=tok_a)
+        self.assertEqual(st, 400)
+        st, _ = self.request('POST', '/api/me/stats', body={'wordId': 'gato', 'kind': 'error'})
+        self.assertEqual(st, 401)
+
+        self.request('POST', '/api/me/stats', body={'wordId': 'sol', 'kind': 'error'}, token=tok_b)
+        st, reset_b = self.request('POST', '/api/me/reset-progress', body={}, token=tok_b)
+        self.assertEqual(reset_b['data']['stats'], {})
+
     def test_update_profile_pin_revokes_other_sessions_and_delete(self):
         _, p1 = self.request('POST', '/api/profiles', body={'name': 'Nina', 'avatar': 'tucano', 'pin': '1111'})
         pid = p1['profile']['id']

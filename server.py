@@ -94,6 +94,7 @@ WORD_ID_RE = re.compile(r'^[a-z0-9_-]{1,40}$')
 AUDIO_EXTS = {'.mp3', '.ogg', '.wav', '.m4a', '.webm'}
 MAX_BODY_BYTES = 64 * 1024
 MAX_IMPORT_WORDS = 200
+STAT_MAX = 99
 PIN_MAX_FAILS = 5
 PIN_WINDOW_SECONDS = 60.0
 SESSION_TTL_DAYS = 30
@@ -255,6 +256,19 @@ class Database:
                 )
                 conn.execute(
                     '''
+                    CREATE TABLE IF NOT EXISTS word_stats (
+                        profile_id TEXT NOT NULL,
+                        word_id TEXT NOT NULL,
+                        errors INTEGER NOT NULL DEFAULT 0,
+                        hints INTEGER NOT NULL DEFAULT 0,
+                        updated_at TEXT NOT NULL,
+                        PRIMARY KEY (profile_id, word_id),
+                        FOREIGN KEY (profile_id) REFERENCES profiles(id) ON DELETE CASCADE
+                    )
+                    '''
+                )
+                conn.execute(
+                    '''
                     CREATE TABLE IF NOT EXISTS sessions (
                         token TEXT PRIMARY KEY,
                         profile_id TEXT NOT NULL,
@@ -326,7 +340,18 @@ class Database:
                 'count': int(r['count']) if r['count'] is not None else 1,
             }
 
-        return {'unlocked': unlocked, 'settings': settings}
+        stats = {}
+        stat_rows = conn.execute(
+            'SELECT word_id, errors, hints FROM word_stats WHERE profile_id = ?',
+            (profile_row['id'],),
+        ).fetchall()
+        for r in stat_rows:
+            errors = int(r['errors'] or 0)
+            hints = int(r['hints'] or 0)
+            if errors > 0 or hints > 0:
+                stats[r['word_id']] = {'errors': errors, 'hints': hints}
+
+        return {'unlocked': unlocked, 'settings': settings, 'stats': stats}
 
     def list_profiles(self):
         conn = self.connect()
@@ -394,7 +419,7 @@ class Database:
                 return {
                     'token': token,
                     'profile': self._format_profile(row),
-                    'data': {'unlocked': {}, 'settings': dict(DEFAULT_SETTINGS)},
+                    'data': {'unlocked': {}, 'settings': dict(DEFAULT_SETTINGS), 'stats': {}},
                 }
             except Exception:
                 conn.execute('ROLLBACK')
@@ -717,6 +742,65 @@ class Database:
             finally:
                 conn.close()
 
+    def record_stat(self, token, word_id, kind):
+        """Registra erro/dica por palavra (base da repetição espaçada).
+
+        kind='error' / 'hint' incrementam; kind='clean' (palavra resolvida sem
+        erros nem dicas) reduz 1 de cada, para a dificuldade "esfriar".
+        """
+        if not isinstance(word_id, str) or not WORD_ID_RE.match(word_id):
+            raise ApiError(400, 'Palavra inválida.')
+        if kind not in ('error', 'hint', 'clean'):
+            raise ApiError(400, 'Tipo de registro inválido.')
+
+        now = utc_now_iso()
+        with self.write_lock:
+            conn = self.connect()
+            try:
+                conn.execute('BEGIN IMMEDIATE')
+                row = self._require_session(conn, token)
+                existing = conn.execute(
+                    'SELECT errors, hints FROM word_stats WHERE profile_id = ? AND word_id = ?',
+                    (row['id'], word_id),
+                ).fetchone()
+                errors = int(existing['errors']) if existing else 0
+                hints = int(existing['hints']) if existing else 0
+                if kind == 'error':
+                    errors = min(errors + 1, STAT_MAX)
+                elif kind == 'hint':
+                    hints = min(hints + 1, STAT_MAX)
+                else:
+                    errors = max(errors - 1, 0)
+                    hints = max(hints - 1, 0)
+                if existing is None and errors == 0 and hints == 0:
+                    conn.execute('COMMIT')
+                    return {'stat': {'errors': 0, 'hints': 0}}
+                conn.execute(
+                    '''
+                    INSERT INTO word_stats (profile_id, word_id, errors, hints, updated_at)
+                    VALUES (?, ?, ?, ?, ?)
+                    ON CONFLICT(profile_id, word_id) DO UPDATE SET
+                        errors = excluded.errors,
+                        hints = excluded.hints,
+                        updated_at = excluded.updated_at
+                    ''',
+                    (row['id'], word_id, errors, hints, now),
+                )
+                conn.execute(
+                    'UPDATE sessions SET last_seen_at = ? WHERE token = ?',
+                    (now, token),
+                )
+                conn.execute('COMMIT')
+                return {'stat': {'errors': errors, 'hints': hints}}
+            except ApiError:
+                conn.execute('ROLLBACK')
+                raise
+            except Exception:
+                conn.execute('ROLLBACK')
+                raise
+            finally:
+                conn.close()
+
     def update_settings(self, token, raw_settings):
         now = utc_now_iso()
         with self.write_lock:
@@ -775,6 +859,10 @@ class Database:
                 row = self._require_session(conn, token)
                 conn.execute(
                     'DELETE FROM profile_progress WHERE profile_id = ?',
+                    (row['id'],),
+                )
+                conn.execute(
+                    'DELETE FROM word_stats WHERE profile_id = ?',
                     (row['id'],),
                 )
                 conn.execute(
@@ -1086,6 +1174,12 @@ class LetrinhasHandler(BaseHTTPRequestHandler):
         if method == 'POST' and path == '/api/me/unlock':
             body = self._read_json_body(required=True)
             result = db.unlock_word(token, body.get('wordId'), body.get('modeId'))
+            self._send_json(200, result)
+            return
+
+        if method == 'POST' and path == '/api/me/stats':
+            body = self._read_json_body(required=True)
+            result = db.record_stat(token, body.get('wordId'), body.get('kind'))
             self._send_json(200, result)
             return
 

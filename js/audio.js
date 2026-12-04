@@ -110,8 +110,8 @@
     LE: 'lê',
     'LÉ': 'lé',
     LEI: 'lei',
-    LHA: 'lhá',
-    LHO: 'lhô',
+    LHA: 'lha',
+    LHO: 'lho',
     LI: 'li',
     LO: 'lô',
     'LÓ': 'ló',
@@ -128,7 +128,7 @@
     NHO: 'nhô',
     NI: 'ni',
     NO: 'nô',
-    NOU: 'nou',
+    NOU: 'nôu',
     NU: 'nu',
     O: 'ô',
     'Ó': 'ó',
@@ -136,15 +136,15 @@
     PA: 'pá',
     'PÁS': 'pás',
     PE: 'pê',
-    PEI: 'pei',
+    PEI: 'pêi',
     'PÊS': 'pês',
-    'PÉU': 'péu',
+    'PÉU': 'pell',
     PI: 'pi',
     PIS: 'pis',
     PIZ: 'pit',
     PO: 'pô',
     PRAI: 'prai',
-    QUEI: 'quei',
+    QUEI: 'quêi',
     RA: 'rá',
     RAI: 'rai',
     RAN: 'rã',
@@ -194,7 +194,7 @@
     zebra: ['zê', 'brá'],
     coruja: ['cô', 'ru', 'já'],
     macaco: ['má', 'cá', 'cô'],
-    peixe: ['pei', 'chê'],
+    peixe: ['pêi', 'chê'],
 
     // Comidas
     uva: ['u', 'vá'],
@@ -207,9 +207,9 @@
     pipoca: ['pi', 'pó', 'cá'],
     tomate: ['tô', 'má', 'tê'],
     pizza: ['pit', 'sá'],
-    queijo: ['quei', 'jô'],
+    queijo: ['quêi', 'jô'],
     morango: ['mô', 'rã', 'gô'],
-    cenoura: ['cê', 'nou', 'rá'],
+    cenoura: ['cê', 'nôu', 'rá'],
 
     // Objetos
     bola: ['bó', 'lá'],
@@ -236,22 +236,22 @@
     raio: ['rai', 'ô'],
     pedra: ['pé', 'drá'],
     estrela: ['és', 'trê', 'lá'],
-    folha: ['fô', 'lhá'],
+    folha: ['fô', 'lha'],
     onda: ['om', 'dá'],
-    ilha: ['i', 'lhá'],
+    ilha: ['i', 'lha'],
     cacto: ['cac', 'tô'],
 
     // Nível 3
     leao: ['lê', 'ão'],
-    coelho: ['cô', 'ê', 'lhô'],
+    coelho: ['cô', 'ê', 'lho'],
     galinha: ['gá', 'li', 'nhá'],
     passaro: ['pás', 'sá', 'rô'],
     maca: ['má', 'sã'],
     cafe: ['cá', 'fé'],
     pessego: ['pês', 'sê', 'gô'],
-    milho: ['mi', 'lhô'],
+    milho: ['mi', 'lho'],
     chave: ['chá', 'vê'],
-    chapeu: ['chá', 'péu'],
+    chapeu: ['chá', 'pell'],
     oculos: ['ó', 'cu', 'los'],
     torre: ['tor', 'rê'],
     chuva: ['chu', 'vá'],
@@ -264,7 +264,7 @@
     girafa: ['gi', 'rá', 'fá'],
     baleia: ['bá', 'lei', 'a'],
     tigre: ['ti', 'grê'],
-    abelha: ['a', 'bê', 'lhá'],
+    abelha: ['a', 'bê', 'lha'],
     aranha: ['a', 'rá', 'nhá'],
     jacare: ['já', 'cá', 'ré'],
     tubarao: ['tu', 'bá', 'rão'],
@@ -299,7 +299,9 @@
 
   // Ajustes fonéticos para palavras inteiras (evita ambiguidades do TTS sem alterar a grafia na UI).
   var WORD_SPEECH_MAP = {
-    pera: 'peira'
+    pera: 'peira',
+    peixe: 'pêixe',
+    queijo: 'quêijo'
   };
 
   function noop() {}
@@ -631,6 +633,16 @@
     return String(wordObj.word || wordObj.id || '').toLowerCase();
   }
 
+  function applyWordSpeechMap(text) {
+    var result = String(text || '').toLowerCase();
+    var keys = Object.keys(WORD_SPEECH_MAP);
+    for (var i = 0; i < keys.length; i++) {
+      var k = keys[i];
+      result = result.replace(new RegExp('\\b' + k + '\\b', 'g'), WORD_SPEECH_MAP[k]);
+    }
+    return result;
+  }
+
   function syllableToSpeech(syl) {
     var key = String(syl || '').toUpperCase();
     return SYLLABLE_MAP[key] || key.toLowerCase();
@@ -809,7 +821,7 @@
         if (onDone) onDone();
         return;
       }
-      var speechText = clean.toLowerCase().replace(/\bpera\b/g, WORD_SPEECH_MAP.pera);
+      var speechText = applyWordSpeechMap(clean);
       stopSpeechAndAudio();
       var token = speechToken;
       var done = false;

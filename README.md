@@ -80,6 +80,7 @@ O **Letrinhas** transforma a prática de leitura, consciência silábica e escri
 | `PATCH /api/me/profile` | `Bearer` | Atualiza nome, avatar ou PIN (exige `currentPin` se houver PIN) |
 | `DELETE /api/me` | `Bearer` | Exclui o perfil atual e seus dados |
 | `POST /api/me/unlock` | `Bearer` | Registra palavra e modo concluído no progresso |
+| `POST /api/me/stats` | `Bearer` | Registra `error`, `hint` ou `clean` (acerto sem ajuda) por palavra, base da repetição espaçada |
 | `PATCH /api/me/settings` | `Bearer` | Salva preferências pedagógicas, tema e nível do perfil |
 | `POST /api/me/reset-progress` | `Bearer` | Zera apenas o álbum do perfil autenticado |
 | `POST /api/me/import` | `Bearer` | Importa progresso legado salvo no navegador |

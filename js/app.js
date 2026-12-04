@@ -93,6 +93,8 @@
     roundNewMedals: [],
     roundNewRewards: [],
     hintLevel: 0,
+    wordErrors: 0,
+    wrongStreak: 0,
     activeDragCleanup: null,
     activeTapTile: null,
     keyBuffer: '',
@@ -223,6 +225,16 @@
     return pool;
   }
 
+  var STRUGGLE_MIN_SCORE = 2;
+  var MAX_STRUGGLING_PER_ROUND = 2;
+  var AUTO_HINT_AFTER_WRONG = 3;
+
+  // Dificuldade da palavra: erros pesam mais que dicas.
+  function getDifficultyScore(wordId) {
+    var s = window.AppStorage.getWordStat(wordId);
+    return s.errors * 2 + s.hints;
+  }
+
   function pickRoundWords(modeId, categoryId, levelId, focusWordId) {
     var data = window.AppStorage.load();
     var pool = getPoolForMode(modeId, categoryId, levelId);
@@ -256,6 +268,17 @@
     }
 
     var combined = orderedUnlearned.concat(window.AppWordHelpers.shuffle(learned));
+    // Repetição espaçada: palavras com mais erros/dicas entram primeiro (até 2 por rodada).
+    var struggling = pool.filter(function (w) {
+      return w !== focusObj && getDifficultyScore(w.id) >= STRUGGLE_MIN_SCORE;
+    }).sort(function (a, b) {
+      return getDifficultyScore(b.id) - getDifficultyScore(a.id);
+    }).slice(0, MAX_STRUGGLING_PER_ROUND);
+    if (struggling.length > 0) {
+      combined = struggling.concat(combined.filter(function (w) {
+        return struggling.indexOf(w) === -1;
+      }));
+    }
     if (focusObj) {
       combined = [focusObj].concat(combined);
     }
@@ -296,6 +319,8 @@
     state.newMedalsInWord = [];
     state.newRewardsInWord = [];
     state.hintLevel = 0;
+    state.wordErrors = 0;
+    state.wrongStreak = 0;
 
     if (state.mode === 'missing-letter') {
       var chars = wordObj.word.split('');
@@ -1381,6 +1406,7 @@
       var expected = slotEl.getAttribute('data-expected');
 
       if (value === expected) {
+        state.wrongStreak = 0;
         tileEl.classList.add('is-used');
         tileEl.classList.remove('hint-pulse');
         tileEl.disabled = true;
@@ -1414,6 +1440,7 @@
         slotEl.classList.remove('slot-mismatch');
         void slotEl.offsetWidth;
         slotEl.classList.add('slot-mismatch');
+        registerWrongAttempt();
       }
     }
 
@@ -1459,6 +1486,7 @@
           state.roundPuzzle.eliminatedIds[id] = true;
           card.classList.add('is-eliminated');
           triggerShake(card);
+          registerWrongAttempt();
         }
       });
     }
@@ -1497,6 +1525,7 @@
           p.eliminatedIds[id] = true;
           card.classList.add('is-eliminated');
           triggerShake(card);
+          registerWrongAttempt();
         }
       });
     }
@@ -1514,6 +1543,9 @@
     state.wordSolved = true;
     state.solvedAt = Date.now();
     state.roundScore += 1;
+    if (state.wordErrors === 0 && state.hintLevel === 0) {
+      window.AppStorage.recordStat(wordObj.id, 'clean');
+    }
 
     var prevData = window.AppStorage.load();
     var snap = window.AppEngagement.snapshotProgress(prevData.unlocked, wordObj);
@@ -1635,11 +1667,30 @@
     }, 380);
   }
 
+  function registerWrongAttempt() {
+    var wordObj = state.roundWords[state.currentIndex];
+    if (!wordObj || state.wordSolved) return;
+    state.wordErrors += 1;
+    state.wrongStreak += 1;
+    window.AppStorage.recordStat(wordObj.id, 'error');
+    if (state.wrongStreak >= AUTO_HINT_AFTER_WRONG) {
+      state.wrongStreak = 0;
+      applyVisualHint(true);
+    }
+  }
+
   function handleHint() {
     if (state.wordSolved) return;
     state.hintLevel += 1;
+    var hintWord = state.roundWords[state.currentIndex];
+    if (hintWord) window.AppStorage.recordStat(hintWord.id, 'hint');
     window.AppAudio.playEffect('hint');
+    applyVisualHint(false);
+  }
 
+  // Dica visual. No modo automático (silent) ajuda sem som e não conta como dica pedida.
+  function applyVisualHint(silent) {
+    if (state.wordSolved) return;
     if (state.mode === 'read-match' || state.mode === 'sound-hunt') {
       var wordObj = state.roundWords[state.currentIndex];
       var expectedChoiceId = state.mode === 'sound-hunt' && state.roundPuzzle
@@ -1664,7 +1715,7 @@
       } else if (rightCard) {
         rightCard.classList.add('hint-pulse');
       }
-      window.AppAudio.speakWord(wordObj);
+      if (!silent) window.AppAudio.speakWord(wordObj);
       return;
     }
 
@@ -1691,7 +1742,7 @@
       }
     }
 
-    speakTileValue(expected);
+    if (!silent) speakTileValue(expected);
   }
 
   function goToNextWord() {
@@ -3081,6 +3132,7 @@
       } else {
         window.AppAudio.playEffect('mismatch');
         triggerShake(firstEmpty);
+        registerWrongAttempt();
       }
       return;
     }
@@ -3109,6 +3161,7 @@
       clearKeyBuffer();
       window.AppAudio.playEffect('mismatch');
       triggerShake(firstEmpty);
+      registerWrongAttempt();
       return;
     }
 

@@ -52,6 +52,7 @@
   function cloneDefaults() {
     return {
       unlocked: {},
+      stats: {},
       settings: {
         vowelColors: true,
         lowercase: false,
@@ -79,6 +80,20 @@
             modes: Array.isArray(entry.modes) ? entry.modes.slice() : [],
             count: typeof entry.count === 'number' ? entry.count : 1
           };
+        }
+      }
+    }
+
+    if (raw.stats && typeof raw.stats === 'object') {
+      var statKeys = Object.keys(raw.stats);
+      for (var s = 0; s < statKeys.length; s++) {
+        var st = raw.stats[statKeys[s]];
+        if (st && typeof st === 'object') {
+          var errs = Math.max(0, Math.floor(Number(st.errors) || 0));
+          var hnts = Math.max(0, Math.floor(Number(st.hints) || 0));
+          if (errs > 0 || hnts > 0) {
+            base.stats[statKeys[s]] = { errors: errs, hints: hnts };
+          }
         }
       }
     }
@@ -701,6 +716,40 @@
       return isNew;
     },
 
+    // Registra erro/dica/acerto limpo por palavra (repetição espaçada).
+    recordStat: function (wordId, kind) {
+      if (!wordId || (kind !== 'error' && kind !== 'hint' && kind !== 'clean')) return;
+      if (!activeData.stats) activeData.stats = {};
+      var cur = activeData.stats[wordId] || { errors: 0, hints: 0 };
+      if (kind === 'error') cur.errors = Math.min(cur.errors + 1, 99);
+      else if (kind === 'hint') cur.hints = Math.min(cur.hints + 1, 99);
+      else {
+        cur.errors = Math.max(cur.errors - 1, 0);
+        cur.hints = Math.max(cur.hints - 1, 0);
+      }
+      if (cur.errors > 0 || cur.hints > 0) {
+        activeData.stats[wordId] = cur;
+      } else {
+        delete activeData.stats[wordId];
+      }
+
+      if (mode === 'server' && readToken()) {
+        enqueueSync(function () {
+          return apiFetch('/api/me/stats', {
+            method: 'POST',
+            body: { wordId: wordId, kind: kind }
+          });
+        });
+      } else {
+        persistActiveToLocalStore();
+      }
+    },
+
+    getWordStat: function (wordId) {
+      var s = activeData.stats && activeData.stats[wordId];
+      return s ? { errors: s.errors, hints: s.hints } : { errors: 0, hints: 0 };
+    },
+
     isUnlocked: function (wordId) {
       return !!activeData.unlocked[wordId];
     },
@@ -740,6 +789,7 @@
 
     resetProgress: function () {
       activeData.unlocked = {};
+      activeData.stats = {};
       if (mode === 'server' && readToken()) {
         enqueueSync(function () {
           return apiFetch('/api/me/reset-progress', {

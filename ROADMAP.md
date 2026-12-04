@@ -13,7 +13,7 @@ Base atual: 8 modos de jogo, 100 palavras ilustradas (Níveis 1, 2 e 3), 26 mini
 
 ## Fase 2 — Evolução pedagógica (aprendizado adaptativo)
 
-- [ ] **Registro de erros e uso de dicas por palavra (SQLite)**: expandir `profile_progress` para registrar erros e dicas além de `count` e `modes`, permitindo:
+- [x] **Registro de erros e uso de dicas por palavra (SQLite)**: expandir `profile_progress` para registrar erros e dicas além de `count` e `modes`, permitindo:
   - repetição espaçada (priorizar palavras em que a criança teve mais dúvida);
   - adaptação automática de ajuda (ex.: dica visual após 3 tentativas incorretas seguidas).
 
