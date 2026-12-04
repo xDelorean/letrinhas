@@ -3075,6 +3075,30 @@ html[data-theme="arco-iris"] body {
   color: #64748B;
 }
 
+/* ---------------- APP VERSION FOOTER ---------------- */
+
+.app-version-footer {
+  margin-top: auto;
+  padding-top: 6px;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+
+.app-version-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1.5px solid var(--border-soft);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  color: var(--ink-soft);
+  user-select: text;
+}
+
 @media (max-width: 600px) {
   .album-tabs {
     grid-template-columns: 1fr;

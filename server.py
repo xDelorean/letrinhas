@@ -21,6 +21,23 @@ import urllib.parse
 
 ROOT = Path(__file__).resolve().parent
 
+APP_VERSION_RE = re.compile(
+    r'<meta\s+name=["\']app-version["\']\s+content=["\']([^"\']+)["\']',
+    re.IGNORECASE,
+)
+
+
+def read_app_version():
+    try:
+        html = (ROOT / 'index.html').read_text(encoding='utf-8')
+    except OSError:
+        return '1.0.0'
+    match = APP_VERSION_RE.search(html)
+    return match.group(1).strip() if match else '1.0.0'
+
+
+APP_VERSION = read_app_version()
+
 STARTER_AVATAR_IDS = (
     'gato', 'pato', 'sapo', 'coruja', 'tucano', 'zebra',
     'macaco', 'peixe', 'urso', 'lobo', 'foca', 'vaca',
@@ -1007,7 +1024,7 @@ class LetrinhasHandler(BaseHTTPRequestHandler):
         limiter = self.server.limiter
 
         if method == 'GET' and path == '/api/health':
-            self._send_json(200, {'ok': True})
+            self._send_json(200, {'ok': True, 'version': APP_VERSION})
             return
 
         if method == 'GET' and path == '/api/profiles':
@@ -1183,7 +1200,7 @@ def main():
 
     signal.signal(signal.SIGTERM, handle_sigterm)
 
-    print(f'Letrinhas rodando em:')
+    print(f'Letrinhas v{APP_VERSION} rodando em:')
     print(f'  Local:   http://localhost:{actual_port}')
     lan_ip = detect_lan_ip()
     if lan_ip and args.host in ('0.0.0.0', '::'):

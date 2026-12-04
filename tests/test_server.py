@@ -56,10 +56,13 @@ class LetrinhasServerTests(unittest.TestCase):
         st, body = self.request('GET', '/api/health')
         self.assertEqual(st, 200)
         self.assertTrue(body['ok'])
+        self.assertTrue(srv.APP_VERSION)
+        self.assertEqual(body.get('version'), srv.APP_VERSION)
 
         st, html = self.request('GET', '/')
         self.assertEqual(st, 200)
         self.assertIn('Letrinhas', html)
+        self.assertIn(f'name="app-version" content="{srv.APP_VERSION}"', html)
 
         st, js_body = self.request('GET', '/js/app.js')
         self.assertEqual(st, 200)

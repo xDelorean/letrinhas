@@ -1,6 +1,15 @@
 (function () {
   'use strict';
 
+  function readAppVersion() {
+    var meta = document.querySelector('meta[name="app-version"]');
+    var content = meta && meta.getAttribute('content');
+    return content && content.trim() ? content.trim() : '1.0.0';
+  }
+
+  var APP_VERSION = readAppVersion();
+  window.AppVersion = APP_VERSION;
+
   var MODES = [
     {
       id: 'missing-letter',
@@ -435,6 +444,14 @@
     document.body.appendChild(banner);
   }
 
+  function renderVersionFooterHtml() {
+    return (
+      '<div class="app-version-footer" aria-label="Versão da aplicação">' +
+        '<span class="app-version-badge">Letrinhas · v' + escapeHtml(APP_VERSION) + '</span>' +
+      '</div>'
+    );
+  }
+
   function renderLoading() {
     appEl.innerHTML =
       '<div class="page-shell profiles-shell">' +
@@ -541,6 +558,7 @@
         (state.profilesLoading
           ? '<p class="loading-text">Buscando perfis...</p>'
           : '<main class="profiles-grid" aria-label="Perfis de jogadores">' + cardsHtml + '</main>') +
+        renderVersionFooterHtml() +
       '</div>';
 
     var profileBtns = appEl.querySelectorAll('.profile-card[data-profile-id]');
@@ -716,6 +734,7 @@
             '<span>FALAR AO ABRIR</span>' +
           '</button>' +
         '</footer>' +
+        renderVersionFooterHtml() +
       '</div>';
 
     var switchBtn = document.getElementById('switch-profile-btn');
@@ -2113,6 +2132,7 @@
         '</nav>' +
 
         tabContentHtml +
+        renderVersionFooterHtml() +
       '</div>';
 
     document.getElementById('album-back-btn').addEventListener('click', function () {
